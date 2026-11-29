@@ -8,6 +8,7 @@ import 'package:printing/printing.dart';
 import '../../../app/dcms_theme.dart';
 import '../data/charger_repository.dart';
 import '../domain/charger_report_document.dart';
+import '../domain/charger_electrical_filter.dart';
 import '../../../core/cloud/cloud_runtime.dart';
 
 final chargerSearchProvider = StateProvider<String>((ref) => '');
@@ -15,6 +16,18 @@ final chargerSearchProvider = StateProvider<String>((ref) => '');
 final chargerListProvider = FutureProvider<List<Map<String, Object?>>>((ref) {
   final query = ref.watch(chargerSearchProvider);
   return ref.read(chargerRepositoryProvider).list(query: query);
+});
+
+/// Filtering electrical specs is client-side on the already paginated,
+/// authorized charger query. It does not issue another request on each digit.
+final chargerElectricalFilterProvider = StateProvider<ChargerElectricalFilter>(
+  (ref) => const ChargerElectricalFilter(),
+);
+
+final chargerFilteredListProvider =
+    Provider<AsyncValue<List<Map<String, Object?>>>>((ref) {
+  final filter = ref.watch(chargerElectricalFilterProvider);
+  return ref.watch(chargerListProvider).whenData(filter.apply);
 });
 
 class ChargerListScreen extends ConsumerStatefulWidget {
@@ -26,17 +39,24 @@ class ChargerListScreen extends ConsumerStatefulWidget {
 
 class _ChargerListScreenState extends ConsumerState<ChargerListScreen> {
   late final TextEditingController _search;
+  late final TextEditingController _voltage;
+  late final TextEditingController _current;
   bool _reportBusy = false;
 
   @override
   void initState() {
     super.initState();
     _search = TextEditingController(text: ref.read(chargerSearchProvider));
+    final filter = ref.read(chargerElectricalFilterProvider);
+    _voltage = TextEditingController(text: filter.voltage);
+    _current = TextEditingController(text: filter.current);
   }
 
   @override
   void dispose() {
     _search.dispose();
+    _voltage.dispose();
+    _current.dispose();
     super.dispose();
   }
 
@@ -51,15 +71,22 @@ class _ChargerListScreenState extends ConsumerState<ChargerListScreen> {
 
   Future<bool?> _chooseReportScope() async {
     final query = ref.read(chargerSearchProvider).trim();
-    if (query.isEmpty) return false;
+    final filter = ref.read(chargerElectricalFilterProvider);
+    if (query.isEmpty && !filter.isActive) return false;
+
+    final criteria = [
+      if (query.isNotEmpty) 'Pencarian: $query',
+      if (filter.isActive) filter.description,
+    ].join(' | ');
 
     return showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Pilih data laporan'),
         content: Text(
-          'Ada pencarian aktif: "$query".\n'
-          'Ekspor semua charger atau hanya yang cocok dengan pencarian?',
+          'Filter aktif: $criteria.\n\n'
+          'Ekspor semua charger atau hanya charger yang cocok '
+          'dengan pencarian dan filter listrik?',
         ),
         actions: [
           TextButton(
@@ -68,7 +95,7 @@ class _ChargerListScreenState extends ConsumerState<ChargerListScreen> {
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Hasil Pencarian'),
+            child: const Text('Hasil Filter'),
           ),
         ],
       ),
@@ -84,12 +111,24 @@ class _ChargerListScreenState extends ConsumerState<ChargerListScreen> {
 
   Future<void> _exportReport({required bool printDirectly}) async {
     if (_reportBusy) return;
+    if (!ref.read(chargerElectricalFilterProvider).isValid) {
+      _notify('Masukkan Volt dan Ampere berupa angka positif yang valid.');
+      return;
+    }
     final filtered = await _chooseReportScope();
     if (!mounted || filtered == null) return;
 
     final query = filtered ? ref.read(chargerSearchProvider).trim() : '';
+    final filter = filtered
+        ? ref.read(chargerElectricalFilterProvider)
+        : const ChargerElectricalFilter();
     final now = DateTime.now();
-    final scope = filtered ? 'Pencarian: $query' : 'Semua charger';
+    final scope = filtered
+        ? [
+            if (query.isNotEmpty) 'Pencarian: $query',
+            if (filter.isActive) filter.description,
+          ].join(' | ')
+        : 'Semua charger';
     final source = CloudRuntime.shouldUseCloud
         ? 'DCMS Workshop (Supabase)'
         : 'Arsip SQLite lokal';
@@ -98,8 +137,9 @@ class _ChargerListScreenState extends ConsumerState<ChargerListScreen> {
     try {
       // Fetch a fresh, RLS-scoped snapshot, not just the visible list.
       // Repository.list paginates Supabase results (including >1000 rows).
-      final chargers = await ref.read(chargerRepositoryProvider)
+      final fetched = await ref.read(chargerRepositoryProvider)
           .list(query: query);
+      final chargers = filter.apply(fetched);
       if (!mounted) return;
       if (chargers.isEmpty) {
         _notify('Tidak ada charger untuk diekspor.');
@@ -162,6 +202,8 @@ class _ChargerListScreenState extends ConsumerState<ChargerListScreen> {
     final model = charger['model']?.toString() ?? '';
     final owner = charger['owner_name']?.toString() ?? 'Belum ditentukan';
     final location = charger['location_name']?.toString() ?? 'Belum ditentukan';
+    final voltage = charger['voltage']?.toString() ?? '-';
+    final current = charger['current']?.toString() ?? '-';
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -200,6 +242,15 @@ class _ChargerListScreenState extends ConsumerState<ChargerListScreen> {
                   ),
                   const SizedBox(height: 7),
                   Text(
+                    'Spesifikasi: $voltage V  ·  $current A',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: DcmsPalette.blueLight, fontSize: 11,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
                     'Pemilik: $owner',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -231,8 +282,9 @@ class _ChargerListScreenState extends ConsumerState<ChargerListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final rows = ref.watch(chargerListProvider);
+    final rows = ref.watch(chargerFilteredListProvider);
     final query = ref.watch(chargerSearchProvider);
+    final filter = ref.watch(chargerElectricalFilterProvider);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Data Charger'),
@@ -306,6 +358,85 @@ class _ChargerListScreenState extends ConsumerState<ChargerListScreen> {
                       },
                     ),
                   ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _voltage,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: InputDecoration(
+                          labelText: 'Volt (V)',
+                          hintText: 'Contoh: 48',
+                          prefixIcon: const Icon(Icons.bolt_outlined),
+                          errorText: filter.invalidVoltage
+                              ? 'Angka harus > 0'
+                              : null,
+                        ),
+                        onChanged: (value) {
+                          final existing = ref.read(
+                            chargerElectricalFilterProvider,
+                          );
+                          ref.read(
+                            chargerElectricalFilterProvider.notifier,
+                          ).state = existing.copyWith(voltage: value);
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        controller: _current,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: InputDecoration(
+                          labelText: 'Ampere (A)',
+                          hintText: 'Contoh: 100',
+                          prefixIcon: const Icon(Icons.electric_bolt_outlined),
+                          errorText: filter.invalidCurrent
+                              ? 'Angka harus > 0'
+                              : null,
+                        ),
+                        onChanged: (value) {
+                          final existing = ref.read(
+                            chargerElectricalFilterProvider,
+                          );
+                          ref.read(
+                            chargerElectricalFilterProvider.notifier,
+                          ).state = existing.copyWith(current: value);
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 5),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Cocok persis. Boleh isi hanya Volt atau Ampere. '
+                        'Gunakan koma atau titik untuk desimal.',
+                        style: const TextStyle(
+                          color: DcmsPalette.secondary, fontSize: 11,
+                        ),
+                      ),
+                    ),
+                    if (filter.isActive)
+                      TextButton(
+                        onPressed: () {
+                          _voltage.clear();
+                          _current.clear();
+                          ref.read(
+                            chargerElectricalFilterProvider.notifier,
+                          ).state = const ChargerElectricalFilter();
+                        },
+                        child: const Text('Reset Filter'),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: 14),
                 Wrap(
@@ -404,9 +535,11 @@ class _ChargerListScreenState extends ConsumerState<ChargerListScreen> {
                               ),
                               const SizedBox(height: 12),
                               Text(
-                                query.trim().isEmpty
+                                query.trim().isEmpty && !filter.isActive
                                   ? 'Belum ada charger terdaftar.'
-                                  : 'Tidak ada charger yang cocok.',
+                                  : !filter.isValid
+                                    ? 'Perbaiki nilai Volt atau Ampere.'
+                                    : 'Tidak ada charger yang cocok.',
                                 textAlign: TextAlign.center,
                               ),
                               const SizedBox(height: 6),
