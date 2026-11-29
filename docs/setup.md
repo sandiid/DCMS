@@ -34,6 +34,7 @@ Generate Android platform files only if missing. Review generated files before r
 - Multiple locally stored charger photos from camera/gallery
 - Local ZIP backup and restore from Android document picker; contains database rows and photos
 - Multi-charger QR label selection; preview, save PDF and print 18 labels per A4 sheet
+- XLSX charger import: choose worksheet, map columns, preview duplicate/invalid rows and confirm atomic batch
 
 ## Critical Android data privacy
 Before entering real company/customer data, obtain company permission and review the generated Android manifest:
@@ -42,6 +43,9 @@ Before entering real company/customer data, obtain company permission and review
 - Photos live in private application documents and may be deleted on uninstall or clearing app data.
 - Database + photo ZIP backup/restore source has been implemented but **has not passed device restoration testing**. Do not treat this version as safe for real records yet.
 - Never commit real charger/customer photos, local SQLite DB or backups to this public repository.
+
+## M1.7 Excel import
+See [m1.7-excel-import.md](m1.7-excel-import.md). This module requires Dart SDK 3.6+ and uses an archive-4-compatible Excel parser. Run `flutter --version` to check your installed SDK. Use synthetic spreadsheets only until restore and import validation are complete.
 
 ## M1.6 Bulk QR labels
 See [m1.6-qr-labels.md](m1.6-qr-labels.md) for fixed A4 layout, multi-select, saving PDF and physical print/scan checks. Print A4 portrait at 100% (Actual Size), not Fit to page.
