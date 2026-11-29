@@ -124,6 +124,12 @@ class DashboardScreen extends ConsumerWidget {
               icon: const Icon(Icons.inventory_2_outlined),
               label: const Text('Komponen, Stok & Pengadaan'),
             ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: () => context.go('/workshop/pending'),
+              icon: const Icon(Icons.sync_problem_outlined),
+              label: const Text('Periksa Antrean Operasi Cloud'),
+            ),
           ],
           const SizedBox(height: 12),
           OutlinedButton.icon(
