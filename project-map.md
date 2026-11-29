@@ -1,53 +1,45 @@
 # DCMS Project Map
 
-## Current implementation — M1.5 source committed, Android verification pending
+## Current implementation — M1.6 (source committed; Android/PDF QA pending)
 
-- `lib/main.dart`: Flutter app bootstrapped by Riverpod.
-- `lib/app/app.dart`: `go_router` navigation including `/backup`.
-- `lib/core/database/local_database.dart`: SQLite **v3**, owners, locations, chargers, charger_events, charger_photos, asset_counters, migrations.
-- `lib/features/chargers/data/charger_repository.dart`: create/edit/read/search, asset IDs, owner/location references and audit.
-- `lib/features/chargers/data/asset_catalog_repository.dart`: local owner/location CRUD-lite.
-- `lib/features/chargers/data/charger_photo_repository.dart`: app-private charger photo storage and SQLite metadata.
-- `lib/features/chargers/presentation/charger_create_screen.dart`: create/edit with owner/location selections.
-- `lib/features/chargers/presentation/charger_detail_screen.dart`: charger details, QR and photos.
-- `lib/features/chargers/presentation/charger_scan_screen.dart`: offline QR scanner.
-- `lib/features/chargers/presentation/charger_list_screen.dart`: inventory and search.
-- `lib/features/dashboard/presentation/dashboard_screen.dart`: charger count and entry to backup.
-- **NEW** `lib/features/backup/data/dcms_backup_service.dart`: SQLite logical snapshot, ZIP writer, photo SHA-256 checksums, Android document picker export/import, archive validation, staged photos, transactional row replacement.
-- **NEW** `lib/features/backup/presentation/backup_screen.dart`: backup/export action, restore preview, irreversible replacement confirmation.
-- `docs/m1.5-backup-restore.md`: archive format, storage/security, smoke tests.
+- App: lib/main.dart bootstraps Riverpod; lib/app/app.dart defines dashboard, inventory, charger creation/detail/edit, scan, backup and /chargers/labels routes.
+- Database: lib/core/database/local_database.dart uses SQLite v3; no schema migration in M1.6.
+- Charger data: lib/features/chargers/data/charger_repository.dart handles persistent charger IDs, CRUD-lite and search.
+- Owner/location: lib/features/chargers/data/asset_catalog_repository.dart and owner/location selectors.
+- Photos: lib/features/chargers/data/charger_photo_repository.dart and detail screen use private app storage.
+- Backup: lib/features/backup/data/dcms_backup_service.dart and backup_screen.dart provide ZIP export/restore (device QA outstanding).
+- Scanner: charger_scan_screen.dart reads dcms:charger:<uuid> and looks up local DB.
 
-## Data flow
+## New M1.6 — Bulk QR label printing
 
-UI -> Riverpod -> repositories -> SQLite v3.
-Photo picker -> app-private documents/charger_photos -> metadata in SQLite.
-QR widget -> `dcms:charger:<uuid>` -> scanner -> repository.
-Backup service -> SQL read transaction -> manifest.json + photo files -> ZIP -> Android local document picker.
-Restore picker -> archive validation (including hash and expected references) -> fresh photo directory -> one SQLite write transaction -> provider invalidation.
+- lib/features/chargers/domain/qr_label_document.dart: fixed A4 portrait 3 columns x 6 rows, 18 labels/page; each 60 x 42 mm, QR 28 mm, asset ID below. Vector QR in PDF, automatic pagination.
+- lib/features/chargers/presentation/qr_label_selection_screen.dart: select many chargers, bulk select search results and retain selections across searches.
+- lib/features/chargers/presentation/qr_label_preview_screen.dart: PDF preview, local PDF export and native Android printing.
+- lib/features/chargers/presentation/charger_list_screen.dart: toolbar printer button enters batch label screen.
+- lib/app/app.dart: /chargers/labels route, registered before /chargers/:id.
+- test/qr_label_document_test.dart: pagination (1/18/19/37), payload, PDF header and invalid selection smoke tests.
+- docs/m1.6-qr-labels.md: dimensions, printing and acceptance checklist.
 
-## Package dependencies
+## Dependency flow
 
-- Flutter, flutter_riverpod, go_router, sqflite, uuid, path, path_provider
-- image_picker, qr_flutter, mobile_scanner
-- **M1.5**: archive, crypto, flutter_file_dialog
+ChargerRepository.list() -> selected immutable ID and assetCode list -> QrLabelDocument.generate() -> PDF bytes -> PdfPreview / Printing.layoutPdf / FlutterFileDialog.saveFile.
+PDF QR data is identical to on-screen charger detail QR and scanner: dcms:charger:<uuid>.
+New packages: pdf ^3.12.0 and printing ^5.14.3; existing flutter_file_dialog reused.
+No cloud backend or new SQLite tables.
 
-## Important constraints and risk controls
+## Constraints
 
-- Backup format version 1 / DB schema v3. SQLite rows exported as JSON, not a raw database copy.
-- ZIP is **not encrypted or digitally authenticated**. Only use trusted archives; protect exported backups.
-- Restore **replaces** records instead of merging them. Confirms with `PULIHKAN`.
-- Restored photo files are staged under new paths; old photo files intentionally remain to avoid accidental deletion. Disk cleanup is deferred.
-- Limits: ZIP 512 MiB; 10 MiB per photo; manifest 8 MiB.
-- SQLite transaction cannot make SQLite+file system one atomic global operation. Test interruption, low-storage, process death and recovery before operational use.
-- No cloud backend; external company/customer data requires approval and backup policy review.
-- Public GitHub contains **source and documentation only**, never real records or photos.
-- Build/analyzer/device tests for M1.5 are pending. Windows Kotlin incremental workaround may be necessary.
-- Asset codes are locally allocated; cross-device merge/sync would need globally coordinated identifiers.
+- A4 at 100% actual size; printer should support at least 10 mm left/right and 11 mm top/bottom margins. Physical print/scan QA required.
+- Device must have a print service and printer for direct printing. PDF can be exported for PC printing.
+- PDFs may expose asset UUIDs; .gitignore excludes DCMS-Label-QR-A4-*.pdf. Never commit real workshop/customer records.
+- No local Flutter SDK in assistant's environment: analyzer, tests, PDF raster/print and Android build are unverified.
+- Device-to-device QR lookup requires matching local charger record; there is no sync.
+- Company approval is still required before handling actual company/customer data.
 
 ## Remaining M1
 
-QR label export/printing; Excel import preview/dedup; operator access and audit attribution; Android OS backup policy/permissions review; rigorous recovery testing. Deployment not approved until acceptance criteria and company policy review pass.
+Excel import with preview/dedup; operator roles/audit attribution; verify backup/restore; native Android backup policy, printing/scanning and migration tests.
 
 ## Change policy
 
-Keep this map updated when modules, dependencies, schema or integration contracts change.
+Update this map when modules, schema, integration interfaces or dependencies change.
