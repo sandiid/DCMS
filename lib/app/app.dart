@@ -72,6 +72,8 @@ class _DcmsAppState extends ConsumerState<DcmsApp> {
       // Prevent a previous account's cached Riverpod inventory/detail
       // from being displayed if another operator logs into this device.
       ref.invalidate(chargerCountProvider);
+      ref.invalidate(chargerSearchProvider);
+      ref.invalidate(dcmsDashboardProvider);
       ref.invalidate(chargerListProvider);
       ref.invalidate(chargerDetailProvider);
       ref.invalidate(chargerPhotosProvider);
