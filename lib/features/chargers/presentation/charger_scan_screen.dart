@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../data/charger_repository.dart';
+import '../../../core/cloud/cloud_runtime.dart';
 
 class ChargerScanScreen extends ConsumerStatefulWidget {
   const ChargerScanScreen({super.key});
@@ -34,7 +35,9 @@ class _ChargerScanScreenState extends ConsumerState<ChargerScanScreen> {
         context.go('/chargers/$id');
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('QR valid, tetapi charger tidak ada di database lokal')),
+          SnackBar(content: Text(CloudRuntime.shouldUseCloud
+              ? 'QR valid, tapi charger belum ditemukan di Supabase Workshop.'
+              : 'QR valid, tetapi charger tidak ada di database lokal')),
         );
         setState(() => handling = false);
       }
@@ -59,13 +62,16 @@ class _ChargerScanScreenState extends ConsumerState<ChargerScanScreen> {
         body: Stack(
           children: [
             MobileScanner(onDetect: onDetected),
-            const Positioned(
+            Positioned(
               left: 20, right: 20, bottom: 32,
               child: Card(
                 child: Padding(
                   padding: EdgeInsets.all(12),
                   child: Text(
-                    'Arahkan kamera ke QR Code DCMS. Data dibaca dari perangkat ini.',
+                    CloudRuntime.shouldUseCloud
+                        ? 'Pindai QR DCMS untuk mencari UUID di Supabase. '
+                          'Koneksi internet diperlukan.'
+                        : 'Pindai QR DCMS dari data lokal.',
                     textAlign: TextAlign.center,
                   ),
                 ),
