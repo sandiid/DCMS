@@ -1,63 +1,79 @@
 # DCMS — Data Charger Management System
 
-Local-first Flutter Android application for tracking forklift battery chargers in a workshop.
+Flutter Android inventory system for industrial forklift battery chargers.
 
-## Development status
-**Milestone M2.3: Isolated online-only dummy charger registration built on Supabase, alongside M2.2 operator management.** Supabase is initialized from build configuration; charger CRUD, QR, photos, Excel and backup still use SQLite v4. No data migration or cloud write access yet.
+## Status — M2.4 Supabase primary inventory
 
-## Implemented source
-- Dashboard and searchable charger inventory
-- Register and edit charger records; permanent UUID and sequential internal asset codes
-- Owner/location catalogs with create/reuse, selection on registration/edit, search and readable detail display
-- Charger detail view and on-screen QR generated from UUID
-- Offline QR scanner with local SQLite lookup
-- Camera/gallery photo attachments copied into app-private documents storage
-- SQLite schema v4 with photo metadata, immutable asset identifiers, local operator profiles and audit events
-- Local ZIP backup/restore containing all SQLite records and photo files, checksum validation and explicit restore confirmation
-- Bulk QR label selection, 18 QR labels per A4 page, PDF preview, local PDF export and Android printer dialog
-- XLSX charger import with worksheet and column mapping, row-by-row preview, duplicate detection and atomic SQLite commit
-- Local operator selection (Technician/Supervisor/Admin as **metadata only**) and attributed charger audit trail
+**New operational source: Supabase PostgreSQL** when the application is built with the approved DCMS publishable key. DCMS Workshop and DCMS Pilot are separate organizations.
 
-## Supabase Cloud integration (M2.1–M2.2)
-- Supabase project **DCMS** in **Krelo**, Singapore region (`ap-southeast-1`), project ref `liokietykricwhdgohsd`.
-- Supabase PostgreSQL base tables with membership-scoped RLS, private charger photo bucket, and new private membership-audit table. Business charger tables remain read-only from mobile.
-- Flutter can sign in with Supabase Auth (email/password), list the signed-in user's verified organization memberships, and view only their authorized cloud charger records.
-- Admins can open **Kelola Operator Cloud** to list, invite, change role or activate/deactivate members. Invitees can activate via six-digit email OTP and set their own password. **Custom SMTP and Invite user OTP email template must be configured separately before inviting employees.**
-- Cloud entrypoint is **Dashboard → Supabase Cloud / Login**. Build needs a project's publishable key via `--dart-define-from-file=dcms.local.json` (copy `cloud-config.example.json`); without it the local app still works.
-- Existing Android charger data remains local and unchanged. Do **not** upload company records until authenticated writes, migration verification and restore testing are implemented.
-- [Cloud setup and migration plan](docs/supabase-foundation.md).
-- [Flutter Supabase Auth setup, configuration and tests](docs/m2.1-flutter-supabase-auth.md).
-- [Admin operator management, SMTP and OTP setup](docs/m2.2-operator-management.md).
+**Important: cutover source is implemented but production migration from the existing HP has NOT been completed or Android-verified.** SQLite v4 and its old photos remain untouched until an administrator explicitly backs them up and migrates them. **No automatic offline sync** is available in the cloud version.
 
-- [M2.3 charger cloud write and SQLite migration architecture](docs/m2.3-charger-cloud-migration-plan.md) defines atomic asset numbering, idempotent commands, QR compatibility and phased migration tests. **This is a design document, not live cloud charger CRUD.**
-## M2.3 online-only charger pilot
-- Added isolated **DCMS Pilot** organization with an Admin membership; **DCMS Workshop** remains unaffected.
-- Cloud registration of **dummy chargers only** via JWT-verified `pilot-create-charger` Edge Function. Postgres assigns immutable UUID and atomic `CHG-xxxx` asset codes, writes an authenticated audit event and guarantees per-operation idempotency.
-- Flutter: `Supabase Cloud → DCMS Pilot → Registrasi Charger Dummy (Pilot)`. This is not the existing SQLite inventory; no production data migration, photo upload, cloud editing, or offline sync yet.
-- [M2.3 pilot implementation and test instructions](docs/m2.3-online-pilot-implementation.md).
+### What uses Supabase
 
-## Planned next
-- Physical print/scan tests and PDF layout verification
-- XLSX import Android acceptance and data-quality tests
-- End-to-end backup/restore regression and interruption tests
-- Test operator invitation/activation on Android after setting custom SMTP; integrate authenticated charger write authorization, atomic asset allocation, and SQLite migration
+- Supabase Auth email/password, organization membership and role enforcement.
+- Workshop inventory count, list/search, charger create and edit, detail and QR lookup.
+- Server-generated atomic sequential `CHG-xxxx` codes and permanent UUID QR payload `dcms:charger:<uuid>`.
+- Optimistic version checking, operation-ID retry protection and authenticated audit events.
+- Owner/location catalogs and cloud charger photos in private Supabase Storage.
+- Excel XLSX batch import committed transactionally through server-side authorization.
+- A4 multi-select QR label PDF/printing, scanning and detail pages read cloud assets.
+- Admin-only operator management through `manage-operators` Edge Function.
+- Explicit SQLite migration wizard: protected ZIP backup, snapshot import, photo/checksum upload and count verification.
 
-## Stack
-Flutter/Dart, Riverpod, go_router, SQLite, image_picker, qr_flutter, mobile_scanner, archive, flutter_file_dialog, crypto, pdf, printing and excel_community (Dart >= 3.6). Supabase Flutter login and read-only cloud views are integrated; **no cloud CRUD or SQLite synchronization yet**.
+### What remains local and why
 
-## Safety for public GitHub repository
-Do not commit company/customer records, workshop spreadsheets, real charger photos, credentials, local databases, or backups. Only synthetic fixtures belong here. Exported ZIP archives are **unencrypted**, so store them securely. Operator selection is **not** authentication or a security boundary. Private Android app files may be included in system backup unless OS/manifest policies are explicitly configured; this must be addressed before any company-data pilot.
+- Original SQLite v4 database, operator metadata and private device photos remain **preserved**, accessible via `Dashboard → Arsip SQLite Lama` and `Backup & Restore`.
+- Local ZIP backup/restore **only** affects the old SQLite archive; it does **not** back up or restore Supabase.
+- Builds without a valid cloud configuration remain in labeled **legacy SQLite mode**. A configured cloud failure never silently falls back to SQLite writes.
+- Online-only operational workflow: if offline, cloud writes do **not** proceed. Reliable offline outbox/synchronization is a future milestone.
 
-## Docs
-- [Setup](docs/setup.md)
-- [Approved blueprint](docs/blueprint.md)
-- [M1.3 test plan](docs/m1.3-test-plan.md)
-- [M1.4 test plan](docs/m1.4-test-plan.md)
-- [M1.5 backup and restore](docs/m1.5-backup-restore.md)
-- [M1.6 A4 bulk QR labels](docs/m1.6-qr-labels.md)
-- [M1.7 Excel import](docs/m1.7-excel-import.md)
-- [M1.8 operators and audit](docs/m1.8-operators-audit.md)
-- [Supabase cloud foundation and migration plan](docs/supabase-foundation.md)
-- [M2.1 Flutter Supabase login](docs/m2.1-flutter-supabase-auth.md)
-- [M2.2 Cloud operator management](docs/m2.2-operator-management.md)
-- [Project map](project-map.md)
+## Quick start — Windows / Android
+
+```powershell
+cd D:\MyProject\DCMS
+git pull origin main
+flutter pub get
+flutter analyze --no-fatal-infos
+flutter test
+flutter run --dart-define-from-file=dcms.local.json
+```
+
+Create `dcms.local.json` by copying [cloud-config.example.json](cloud-config.example.json). Use the **publishable key** from the DCMS Supabase project, never a service-role or `sb_secret_` key. The local file is ignored by Git.
+
+### Migrating the existing phone safely
+
+1. Login with a verified **Admin** account in `DCMS Workshop`.
+2. Use the **authoritative phone** containing the actual legacy records/photos.
+3. Open `Dashboard → Migrasikan Database Lokal Lama`.
+4. **Export a local ZIP backup first.** It is unencrypted; store it securely.
+5. Confirm migration and allow owners, locations, chargers, audit events and private photo files to upload.
+6. Verify record counts, sample photos and original printed QR labels in Supabase.
+7. Keep the original SQLite database and backup during acceptance. Do **not** uninstall or clear app data.
+
+**Migration is deliberately rejected** if the Workshop cloud database already contains records or if the snapshot conflicts with a previous incomplete migration. This wizard is **not** a merge tool for several independently modified Android devices.
+
+Full instructions and acceptance test: [M2.4 Supabase Cutover](docs/m2.4-supabase-cutover.md).
+
+## Technology
+
+Flutter/Dart (SDK >=3.6), Riverpod, GoRouter, Supabase Flutter (v2), Supabase Auth, PostgreSQL with RLS, Edge Functions, private Supabase Storage, QR scanner, image picker, PDF/printing, Excel import and legacy SQLite backup/restore.
+
+## Security and project boundaries
+
+- Supabase project ref: `liokietykricwhdgohsd`, Singapore region; RLS limits reads to active organization members.
+- Direct client writes to business tables are denied. Auth-validated Edge Functions invoke service-only, invoker-security PostgreSQL RPCs.
+- The app contains only the public/publishable key. Never commit privileged keys, real company/customer records, device photos, spreadsheets, backup ZIPs or local database files to GitHub.
+- Operator roles on SQLite are **legacy metadata**, not Supabase authorization.
+- Custom SMTP and six-digit invitation email template must be configured before inviting employees.
+- Supabase Security Advisor previously warned that leaked-password protection is disabled; configure [Auth password security](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
+- Production needs a separate PostgreSQL/Storage backup and restore policy. A local ZIP backup is not sufficient.
+
+## Key documentation
+
+- [Android setup](docs/setup.md)
+- [M2.4 Supabase cutover & verification](docs/m2.4-supabase-cutover.md)
+- [M2.3 pilot implementation](docs/m2.3-online-pilot-implementation.md)
+- [M2.2 operator management & SMTP](docs/m2.2-operator-management.md)
+- [Supabase architecture & migrations](docs/supabase-foundation.md)
+- [M1.5 legacy SQLite ZIP backup/restore](docs/m1.5-backup-restore.md)
+- [Project dependency map](project-map.md)
