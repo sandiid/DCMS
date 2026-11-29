@@ -22,10 +22,16 @@ class _PendingWorkflowsScreenState extends State<PendingWorkflowsScreen> {
   @override
   void initState() {
     super.initState();
-    refresh();
+    pending = repository.pendingOperations();
   }
 
-  void refresh() => setState(() => pending = repository.pendingOperations());
+  void refresh() {
+    if (!mounted) return;
+    final nextPending = repository.pendingOperations();
+    setState(() {
+      pending = nextPending;
+    });
+  }
 
   Future<void> replay(PendingWorkflowCommand command) async {
     if (busy) return;
