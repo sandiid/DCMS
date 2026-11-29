@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_file_dialog/flutter_file_dialog.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../chargers/data/charger_repository.dart';
 import '../../chargers/presentation/charger_list_screen.dart';
@@ -28,6 +29,7 @@ class _ChargerImportScreenState extends ConsumerState<ChargerImportScreen> {
   ChargerImportReview? review;
   final selectedRows = <int>{};
   bool busy = false;
+  String importOperationId = const Uuid().v4();
   String? errorMessage;
 
   XlsxImportSheet? get sheet {
@@ -95,6 +97,7 @@ class _ChargerImportScreenState extends ConsumerState<ChargerImportScreen> {
       setState(() {
         sheets = parsed;
         existing = currentChargers;
+        importOperationId = const Uuid().v4();
         selectedSheet = parsed.first.name;
         mapping = ChargerImportFields.automatic(parsed.first.headers);
         refreshReview();
@@ -170,7 +173,9 @@ class _ChargerImportScreenState extends ConsumerState<ChargerImportScreen> {
     setState(() => busy = true);
     try {
       final result =
-          await ref.read(chargerImportRepositoryProvider).importRows(rows);
+          await ref.read(chargerImportRepositoryProvider).importRows(
+            rows, operationId: importOperationId,
+          );
       ref.invalidate(chargerListProvider);
       ref.invalidate(chargerCountProvider);
       if (!mounted) return;
