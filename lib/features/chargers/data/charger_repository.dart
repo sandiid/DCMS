@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../../../core/database/local_database.dart';
+import '../../../core/cloud/cloud_runtime.dart';
+import '../../cloud/data/cloud_workshop_repository.dart';
 import '../../operators/data/operator_repository.dart';
 
 final chargerRepositoryProvider = Provider<ChargerRepository>(
@@ -13,6 +15,7 @@ class ChargerRepository {
   final OperatorSession _operatorSession;
 
   Future<List<Map<String, Object?>>> list({String query = ''}) async {
+    if (CloudRuntime.isReady) return const CloudWorkshopRepository().list(query: query);
     final db = await LocalDatabase.instance.database;
     final term = query.trim();
     const baseSql = '''
@@ -36,12 +39,14 @@ class ChargerRepository {
   }
 
   Future<int> count() async {
+    if (CloudRuntime.isReady) return const CloudWorkshopRepository().count();
     final db = await LocalDatabase.instance.database;
     final rows = await db.rawQuery('SELECT COUNT(*) AS total FROM chargers');
     return (rows.first['total'] as int?) ?? 0;
   }
 
   Future<Map<String, Object?>?> getById(String id) async {
+    if (CloudRuntime.isReady) return const CloudWorkshopRepository().getById(id);
     final db = await LocalDatabase.instance.database;
     final rows = await db.rawQuery('''
       SELECT c.*, o.name AS owner_name, o.owner_type AS owner_type,
@@ -65,7 +70,27 @@ class ChargerRepository {
     required String notes,
     String? ownerId,
     String? locationId,
+    int? expectedRowVersion,
   }) async {
+    if (CloudRuntime.isReady) {
+      if (expectedRowVersion == null) {
+        throw StateError('Versi charger belum dimuat; buka ulang halaman edit.');
+      }
+      await const CloudWorkshopRepository().command('update', {
+        'id': id,
+        'expected_row_version': expectedRowVersion,
+        'brand': brand,
+        'model': model,
+        'serial_number': serialNumber,
+        'charger_type': chargerType,
+        'voltage': voltage,
+        'current': current,
+        'notes': notes,
+        'owner_id': ownerId,
+        'location_id': locationId,
+      });
+      return;
+    }
     if (brand.trim().isEmpty) throw ArgumentError('Merk wajib diisi');
     if (voltage != null && (!voltage.isFinite || voltage <= 0)) throw ArgumentError('Tegangan tidak valid');
     if (current != null && (!current.isFinite || current <= 0)) throw ArgumentError('Arus tidak valid');
@@ -124,7 +149,26 @@ class ChargerRepository {
     required String notes,
     String? ownerId,
     String? locationId,
+    String? operationId,
   }) async {
+    if (CloudRuntime.isReady) {
+      final result = await const CloudWorkshopRepository().command('create', {
+        'brand': brand,
+        'model': model,
+        'serial_number': serialNumber,
+        'charger_type': chargerType,
+        'voltage': voltage,
+        'current': current,
+        'notes': notes,
+        'owner_id': ownerId,
+        'location_id': locationId,
+      }, operationId: operationId ?? const Uuid().v4());
+      final assetCode = result['asset_code'];
+      if (assetCode is! String) {
+        throw StateError('Server tidak mengembalikan kode aset.');
+      }
+      return assetCode;
+    }
     if (brand.trim().isEmpty) throw ArgumentError('Merk wajib diisi');
     if (voltage != null && (!voltage.isFinite || voltage <= 0)) throw ArgumentError('Tegangan tidak valid');
     if (current != null && (!current.isFinite || current <= 0)) throw ArgumentError('Arus tidak valid');
