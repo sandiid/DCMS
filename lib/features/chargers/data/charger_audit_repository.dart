@@ -44,7 +44,7 @@ class ChargerAuditEntry {
 
 class ChargerAuditRepository {
   Future<List<ChargerAuditEntry>> forCharger(String chargerId) async {
-    if (CloudRuntime.isReady) {
+    if (CloudRuntime.shouldUseCloud) {
       final cloud = const CloudWorkshopRepository();
       final orgId = await cloud.organizationId();
       final rows = await cloud.client.from('charger_events')
