@@ -1,3 +1,14 @@
+# DCMS Project Map — M3.3 Charger Report Export (2026-11-29)
+
+## M3.3 — Excel XLSX and print-ready A4 inventory report
+
+- **Read-only data flow:** `ChargerListScreen` → `chargerRepositoryProvider.list(query:...)` → organization-scoped Supabase Workshop rows (paginated and RLS-checked), or explicit legacy SQLite rows. Never uses only currently rendered cards and never runs write commands.
+- **Generator:** `lib/features/chargers/domain/charger_report_document.dart` produces real XLSX (`excel_community`, already installed) and A4 landscape PDF (`pdf`, already installed). The XLSX has 12 operational columns, metadata, typed numeric cells and strings written as text instead of formulas. The PDF has 8 print-friendly columns, repeated page headers and page numbers.
+- **UI:** `lib/features/chargers/presentation/charger_list_screen.dart` exposes **Export Excel** (`flutter_file_dialog` Android save picker) and **Cetak Laporan A4** (`printing` system print dialog). With a non-empty search, users choose all chargers or the current search result. Read and generation progress is visible; errors and cancelled save are reported.
+- **Guardrails:** 5,000-row export memory limit; scoped auth/RLS; no privileged key, no database changes, no company-data export to GitHub/cloud by this feature. Locally saved XLSX/PDF and print spools should be protected by company policy. Excel export is not a PostgreSQL/Storage backup.
+- **QA:** `test/charger_report_document_test.dart` checks XLSX layout/data, numeric types, formula-like string preservation and PDF signature. `docs/m3.3-charger-report-export.md` describes Android acceptance. Flutter SDK unavailable in assistant runtime: analyze/tests/Android printer not yet verified.
+- **Dependencies:** no new pubspec packages, SQL migrations, RLS rules, server functions or QR changes.
+
 # DCMS Project Map — M3.2.1 Workflow Async Refresh Hotfix (2026-11-29)
 
 ## M3.2.1 — Fix Flutter setState Future-return crash
