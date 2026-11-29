@@ -56,7 +56,12 @@ class ChargerListScreen extends ConsumerWidget {
                       trailing: const Icon(Icons.chevron_right),
                       leading: const Icon(Icons.battery_charging_full),
                       title: Text(row['asset_code'] as String),
-                      subtitle: Text('${row['brand']} · ${row['model'] ?? 'Model belum diisi'}'),
+                      isThreeLine: true,
+                      subtitle: Text(
+                        '${row['brand']} · ${row['model'] ?? 'Model belum diisi'}\n'
+                        'Pemilik: ${row['owner_name'] ?? 'Belum ditentukan'} · '
+                        'Lokasi: ${row['location_name'] ?? 'Belum ditentukan'}',
+                      ),
                     );
                   },
                 ),
