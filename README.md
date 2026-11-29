@@ -2,7 +2,7 @@
 
 Flutter Android inventory system for industrial forklift battery chargers.
 
-## Status — M2.4 Supabase primary inventory
+## Status — M3.1 Supabase Inventory + Workshop Operations
 
 **New operational source: Supabase PostgreSQL** when the application is built with the approved DCMS publishable key. DCMS Workshop and DCMS Pilot are separate organizations.
 
@@ -26,6 +26,24 @@ Flutter Android inventory system for industrial forklift battery chargers.
 - Local ZIP backup/restore **only** affects the old SQLite archive; it does **not** back up or restore Supabase.
 - Builds without a valid cloud configuration remain in labeled **legacy SQLite mode**. A configured cloud failure never silently falls back to SQLite writes.
 - Online-only operational workflow: if offline, cloud writes do **not** proceed. Reliable offline outbox/synchronization is a future milestone.
+
+## M3.1 — Workshop Operations
+
+In addition to M2.4 inventory, the app includes:
+
+- **Charger inspections:** PASS/FAIL/incomplete with battery compatibility confirmation, SOP, test duration, voltage/current results and verified actor.
+- **Readiness review:** Supervisor/Admin decides `ready_for_use` separately from PASS; open repairs/shortages and outdated post-repair inspection block readiness.
+- **Repair workflow:** open, diagnose, in progress, waiting for parts, completed/cancelled, with priority and audit events.
+- **Parts and shortages:** component catalog with part numbers/specifications/ownership; shortage reporting and resolution.
+- **Stock and component transfers:** on-hand stock per location; Supervisor/Admin authorizes transfers and confirms compatibility; PostgreSQL prevents negative stock even with concurrent requests.
+- **Procurement:** request, approve, order, receive and cancel; receiving increases stock once and records real Auth actor.
+- **Durable workflow outbox:** workshop workflow commands are saved in an isolated local `dcms_workflow_outbox.db` *before* transmission. If connection breaks after server commit, manual retry uses the same operation UUID and cannot duplicate stock changes.
+
+New entry points: **Dashboard → Komponen, Stok & Pengadaan**, **Dashboard → Periksa Antrean Operasi Cloud**, and **Charger Detail → Inspeksi, Kesiapan & Perbaikan**.
+
+**Scope:** M3 workflow outbox supports manual replay but is not yet a full offline-first application. Existing charger CRUD, photos and Excel are online-only in cloud mode. Cloud backups and Android/multi-device verification remain mandatory before production.
+
+[Module details, permissions and Android acceptance tests](docs/m3-workshop-workflows.md).
 
 ## Quick start — Windows / Android
 
