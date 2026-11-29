@@ -73,7 +73,7 @@ No changes to pubspec dependencies in M1.8; the project uses Dart SDK >=3.6, flu
 
 ## M2.1 — Flutter Supabase Auth and read-only Cloud area
 
-- `pubspec.yaml`: exact version `supabase_flutter: 2.18.3`.
+- `pubspec.yaml`: exact version `supabase_flutter: 2.15.4`, chosen for the existing Dart SDK floor. The v2 `anonKey` argument receives the modern `sb_publishable_...` key.
 - `lib/core/cloud/cloud_runtime.dart`: optional Supabase initialization using compile-time `SUPABASE_URL` (restricted to the approved project) and `SUPABASE_PUBLISHABLE_KEY`; rejects secret/service keys and placeholder keys. Failure never prevents local application startup.
 - `lib/main.dart`: invokes `CloudRuntime.initialize()` before the existing `ProviderScope`.
 - `lib/features/cloud/data/cloud_catalog_repository.dart`: `CloudMembership` and `CloudCharger` read models; Supabase Auth/RLS-filtered SELECT of `organization_members` and `chargers`, limited to first 250 rows.
