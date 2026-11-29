@@ -518,7 +518,9 @@ class _BrandDistribution extends StatelessWidget {
               ClipRRect(
                 borderRadius: BorderRadius.circular(4),
                 child: LinearProgressIndicator(
-                  value: brand.count / summary.totalChargers,
+                  // Normalize against the largest brand count so the
+                  // leading brand fills the bar, as in the design reference.
+                  value: brand.count / summary.brandTotals.first.count,
                   minHeight: 6,
                   backgroundColor: DcmsPalette.surfaceRaised,
                   color: DcmsPalette.blue,
