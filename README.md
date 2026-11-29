@@ -29,6 +29,7 @@ Local-first Flutter Android application for tracking forklift battery chargers i
 - [Flutter Supabase Auth setup, configuration and tests](docs/m2.1-flutter-supabase-auth.md).
 - [Admin operator management, SMTP and OTP setup](docs/m2.2-operator-management.md).
 
+- [M2.3 charger cloud write and SQLite migration architecture](docs/m2.3-charger-cloud-migration-plan.md) defines atomic asset numbering, idempotent commands, QR compatibility and phased migration tests. **This is a design document, not live cloud charger CRUD.**
 ## Planned next
 - Physical print/scan tests and PDF layout verification
 - XLSX import Android acceptance and data-quality tests
