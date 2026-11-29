@@ -281,6 +281,10 @@ class _CloudScreenState extends State<CloudScreen> {
                 (member) => member.organizationId == selectedOrganizationId &&
                     member.role == 'admin',
               );
+              final pilotForSelectedOrganization = members.any(
+                (member) => member.organizationId == selectedOrganizationId &&
+                    member.organizationName == 'DCMS Pilot',
+              );
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -315,6 +319,18 @@ class _CloudScreenState extends State<CloudScreen> {
                               ),
                       icon: const Icon(Icons.admin_panel_settings_outlined),
                       label: const Text('Kelola Operator Cloud'),
+                    ),
+                  ],
+                  if (pilotForSelectedOrganization) ...[
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      onPressed: busy
+                          ? null
+                          : () => context.push(
+                                '/cloud/pilot/$selectedOrganizationId/new',
+                              ),
+                      icon: const Icon(Icons.add_circle_outline),
+                      label: const Text('Registrasi Charger Dummy (Pilot)'),
                     ),
                   ],
                 ],
@@ -392,8 +408,9 @@ class _CloudScreenState extends State<CloudScreen> {
               child: Text(
                 'Mode transisi: fitur inventaris, scan, QR, foto dan backup '
                 'di halaman lain tetap menggunakan SQLite. '
-                'Halaman ini hanya membaca Supabase; belum ada sinkronisasi '
-                'atau fitur edit cloud.',
+                'Data charger cloud dapat dibaca di sini. Registrasi data '
+                'dummy hanya tersedia pada organisasi DCMS Pilot. '
+                'Tidak ada sinkronisasi dengan SQLite.',
               ),
             ),
           ),
