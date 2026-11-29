@@ -388,7 +388,7 @@ class _CloudScreenState extends State<CloudScreen> {
         title: const Text('Supabase Cloud'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go('/'),
+          onPressed: () => context.go('/account'),
         ),
         actions: [
           IconButton(
