@@ -60,8 +60,8 @@ class _CloudOperatorsScreenState extends State<CloudOperatorsScreen> {
   Future<void> invite() async {
     final repository = repo;
     if (repository == null) return;
-    final nameController = TextEditingController();
-    final emailController = TextEditingController();
+    var invitedName = '';
+    var invitedEmail = '';
     var role = 'technician';
 
     try {
@@ -80,13 +80,13 @@ class _CloudOperatorsScreenState extends State<CloudOperatorsScreen> {
                   ),
                   const SizedBox(height: 12),
                   TextField(
-                    controller: nameController,
+                    onChanged: (value) => invitedName = value,
                     maxLength: 100,
                     decoration: const InputDecoration(labelText: 'Nama operator'),
                     textCapitalization: TextCapitalization.words,
                   ),
                   TextField(
-                    controller: emailController,
+                    onChanged: (value) => invitedEmail = value,
                     keyboardType: TextInputType.emailAddress,
                     decoration: const InputDecoration(labelText: 'Email operator'),
                   ),
@@ -111,8 +111,8 @@ class _CloudOperatorsScreenState extends State<CloudOperatorsScreen> {
               ),
               FilledButton(
                 onPressed: () {
-                  final name = nameController.text.trim();
-                  final email = emailController.text.trim();
+                  final name = invitedName.trim();
+                  final email = invitedEmail.trim();
                   if (name.length < 2 || !email.contains('@')) return;
                   Navigator.pop(dialogContext, {
                     'name': name,
@@ -158,10 +158,7 @@ class _CloudOperatorsScreenState extends State<CloudOperatorsScreen> {
         }
       });
     } finally {
-      // Do not dispose while dialog routes are still animating; controllers
-      // are no longer used once their routes are closed.
-      nameController.dispose();
-      emailController.dispose();
+      // Dialog text state is ephemeral and has no controllers to dispose.
     }
   }
 
