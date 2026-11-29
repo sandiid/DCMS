@@ -7,9 +7,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/cloud/cloud_runtime.dart';
 import '../data/cloud_catalog_repository.dart';
 
-/// Transitional cloud area. It authenticates through Supabase Auth and allows
-/// read-only inspection of organization-scoped data while the legacy charger
-/// workflows still use SQLite. No cloud writes or self-signup are exposed.
+/// Supabase Auth and organization selector. Main charger inventory now uses
+/// DCMS Workshop cloud when configured; DCMS Pilot remains a separate sandbox.
 class CloudScreen extends StatefulWidget {
   const CloudScreen({super.key});
 
@@ -406,11 +405,11 @@ class _CloudScreenState extends State<CloudScreen> {
             child: Padding(
               padding: EdgeInsets.all(14),
               child: Text(
-                'Mode transisi: fitur inventaris, scan, QR, foto dan backup '
-                'di halaman lain tetap menggunakan SQLite. '
-                'Data charger cloud dapat dibaca di sini. Registrasi data '
-                'dummy hanya tersedia pada organisasi DCMS Pilot. '
-                'Tidak ada sinkronisasi dengan SQLite.',
+                'Inventaris utama DCMS Workshop kini menggunakan Supabase saat '
+                'aplikasi dikonfigurasi dan login. '
+                'DCMS Pilot tetap terpisah untuk data dummy. '
+                'Arsip SQLite dan backup lokal lama tidak disinkronkan '
+                'secara otomatis; gunakan menu Migrasi di Dashboard.',
               ),
             ),
           ),
