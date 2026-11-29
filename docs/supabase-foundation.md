@@ -40,7 +40,7 @@ Composite foreign keys enforce that owner, location, charger event and photo ref
 - Authenticated members can SELECT records of their own active organization; users can SELECT only their own profile and membership row.
 - Neither `anon` nor `authenticated` is granted direct INSERT/UPDATE/DELETE on business tables. All business data is intentionally **read-only from the client for now**.
 - `asset_counters` is entirely private to clients; no SELECT grant or mutations, with an explicit deny-all RLS policy.
-- No bootstrap admin has been added, and there are no seeded company records.
+- **Bootstrap update (2026-11-29):** one email-verified Auth user was linked to a new `DCMS Workshop` organization with an active `admin` membership and `Admin DCMS` profile through trusted SQL. No charger, customer or photo records have been migrated. Auth password leaked-credential protection is disabled according to the latest Security Advisor; enable it where supported.
 - **Do not use `auth.user_metadata` or client-selected role fields as proof of permissions.** Authorization comes from server-controlled `organization_members` combined with `auth.uid()`.
 - Never put a Supabase `service_role` key or other secret in Android code, `.env.example`, or public GitHub. A publishable key can be used in the Flutter client after RLS is reviewed.
 - Remote security advisors reported zero issues after initial setup. Performance advisor has only informational **unused indexes** notices because the tables are newly created and empty; foreign-key index warnings were addressed. Recheck advisors after any future migration and RLS or Storage policy change.
