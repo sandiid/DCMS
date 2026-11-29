@@ -7,9 +7,10 @@ import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/local_database.dart';
+import '../../operators/data/operator_repository.dart';
 
 final chargerPhotoRepositoryProvider = Provider<ChargerPhotoRepository>(
-  (ref) => ChargerPhotoRepository(),
+  (ref) => ChargerPhotoRepository(ref.read(operatorSessionProvider)),
 );
 
 class ChargerPhoto {
@@ -27,6 +28,10 @@ class ChargerPhoto {
 }
 
 class ChargerPhotoRepository {
+  ChargerPhotoRepository(this._operatorSession);
+
+  final OperatorSession _operatorSession;
+
   Future<Directory> _root() async {
     final base = await getApplicationDocumentsDirectory();
     return Directory(p.join(base.path, 'charger_photos'));
@@ -57,6 +62,7 @@ class ChargerPhotoRepository {
     required XFile selected,
     required ImageSource source,
   }) async {
+    final operatorId = await _operatorSession.requireId();
     final length = await selected.length();
     if (length > 10 * 1024 * 1024) {
       throw StateError('Foto lebih dari 10 MB. Pilih foto lain.');
@@ -85,7 +91,8 @@ class ChargerPhotoRepository {
         });
         await txn.insert('charger_events', {
           'id': const Uuid().v4(), 'charger_id': chargerId,
-          'event_type': 'photo_added', 'occurred_at': now,
+          'event_type': 'photo_added', 'operator_id': operatorId,
+          'occurred_at': now,
           'details': 'Photo added from ${source.name}',
         });
       });
