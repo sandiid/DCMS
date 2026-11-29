@@ -1,0 +1,93 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../../core/database/local_database.dart';
+import '../domain/charger_import_review.dart';
+
+final chargerImportRepositoryProvider = Provider<ChargerImportRepository>(
+  (ref) => ChargerImportRepository(),
+);
+
+class ChargerImportResult {
+  const ChargerImportResult({
+    required this.inserted,
+    required this.skippedDuplicates,
+  });
+
+  final int inserted;
+  final int skippedDuplicates;
+}
+
+class ChargerImportRepository {
+  /// Commit is atomic. Duplicate fingerprints are rechecked INSIDE the
+  /// transaction, so the preview cannot insert a known duplicate silently.
+  Future<ChargerImportResult> importRows(List<ChargerImportDraft> rows) async {
+    if (rows.isEmpty || rows.length > 500) {
+      throw ArgumentError('Pilih 1 sampai 500 baris valid.');
+    }
+    final db = await LocalDatabase.instance.database;
+    return db.transaction((txn) async {
+      final existing = await txn.query('chargers',
+        columns: ['brand', 'model', 'serial_number', 'voltage', 'current']);
+      final seen = <String>{};
+      for (final row in existing) {
+        final key = ChargerImportDraft.fingerprintExisting(row);
+        if (key != null) seen.add(key);
+      }
+
+      final counterRows =
+          await txn.rawQuery('SELECT COALESCE(MAX(seq), 0) AS last_seq FROM asset_counters');
+      var counter = (counterRows.first['last_seq'] as int?) ?? 0;
+      var inserted = 0;
+      var skipped = 0;
+      final now = DateTime.now().toUtc().toIso8601String();
+
+      for (final draft in rows) {
+        if (draft.brand.trim().isEmpty ||
+            (draft.voltage != null && (!draft.voltage!.isFinite || draft.voltage! <= 0)) ||
+            (draft.current != null && (!draft.current!.isFinite || draft.current! <= 0))) {
+          throw ArgumentError('Baris ${draft.rowNumber} tidak valid.');
+        }
+        final key = draft.identity;
+        if (key != null && !seen.add(key)) {
+          skipped++;
+          continue;
+        }
+
+        counter++;
+        await txn.insert('asset_counters', {'seq': counter});
+        final id = const Uuid().v4();
+        final code = 'CHG-${counter.toString().padLeft(4, '0')}';
+        await txn.insert('chargers', {
+          'id': id,
+          'asset_code': code,
+          'owner_id': null,
+          'location_id': null,
+          'brand': draft.brand.trim(),
+          'model': draft.model.trim().isEmpty ? null : draft.model.trim(),
+          'serial_number': draft.serialNumber.trim().isEmpty
+              ? null : draft.serialNumber.trim(),
+          'charger_type': draft.chargerType,
+          'voltage': draft.voltage,
+          'current': draft.current,
+          'notes': draft.notes.trim().isEmpty ? null : draft.notes.trim(),
+          'created_at': now,
+          'updated_at': now,
+        });
+        await txn.insert('charger_events', {
+          'id': const Uuid().v4(),
+          'charger_id': id,
+          'event_type': 'excel_imported',
+          'operator_id': null,
+          'occurred_at': now,
+          'details': 'Registered via XLSX import from row ${draft.rowNumber}',
+        });
+        inserted++;
+      }
+      return ChargerImportResult(
+        inserted: inserted,
+        skippedDuplicates: skipped,
+      );
+    }, exclusive: true);
+  }
+}
