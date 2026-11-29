@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/local_database.dart';
+import '../../../core/cloud/cloud_runtime.dart';
+import '../../cloud/data/cloud_workshop_repository.dart';
 
 final chargerAuditProvider = FutureProvider.family<List<ChargerAuditEntry>, String>(
   (ref, id) => ChargerAuditRepository().forCharger(id),
@@ -42,6 +44,29 @@ class ChargerAuditEntry {
 
 class ChargerAuditRepository {
   Future<List<ChargerAuditEntry>> forCharger(String chargerId) async {
+    if (CloudRuntime.isReady) {
+      final cloud = const CloudWorkshopRepository();
+      final orgId = await cloud.organizationId();
+      final rows = await cloud.client.from('charger_events')
+          .select('event_type,occurred_at,details,actor_user_id,legacy_operator_name')
+          .eq('organization_id', orgId)
+          .eq('charger_id', chargerId)
+          .order('occurred_at', ascending: false)
+          .limit(200);
+      return [
+        for (final row in rows)
+          ChargerAuditEntry(
+            type: row['event_type'] as String,
+            timestamp: row['occurred_at'] as String,
+            details: row['details'] as String?,
+            operatorName: row['legacy_operator_name'] as String? ??
+                (row['actor_user_id'] is String
+                  ? 'Operator Cloud ${(row['actor_user_id'] as String).substring(0, 8)}'
+                  : 'Operator lama'),
+            operatorRole: null,
+          ),
+      ];
+    }
     final db = await LocalDatabase.instance.database;
     final rows = await db.rawQuery('''
       SELECT e.event_type, e.occurred_at, e.details,
