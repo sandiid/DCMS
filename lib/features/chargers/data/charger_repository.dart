@@ -8,11 +8,24 @@ class ChargerRepository {
   Future<List<Map<String, Object?>>> list({String query = ''}) async {
     final db = await LocalDatabase.instance.database;
     final term = query.trim();
-    if (term.isEmpty) return db.query('chargers', orderBy: 'asset_code ASC');
-    return db.query('chargers',
-      where: 'asset_code LIKE ? OR brand LIKE ? OR model LIKE ? OR serial_number LIKE ?',
-      whereArgs: List.filled(4, '%$term%'),
-      orderBy: 'asset_code ASC');
+    const baseSql = '''
+      SELECT c.*, o.name AS owner_name, o.owner_type AS owner_type,
+             l.name AS location_name, l.location_type AS location_type
+      FROM chargers c
+      LEFT JOIN owners o ON o.id = c.owner_id
+      LEFT JOIN locations l ON l.id = c.location_id
+    ''';
+    if (term.isEmpty) {
+      return db.rawQuery('$baseSql ORDER BY c.asset_code ASC');
+    }
+    final pattern = '%$term%';
+    return db.rawQuery('''
+      $baseSql
+      WHERE c.asset_code LIKE ? OR c.brand LIKE ?
+         OR c.model LIKE ? OR c.serial_number LIKE ?
+         OR o.name LIKE ? OR l.name LIKE ?
+      ORDER BY c.asset_code ASC
+    ''', List.filled(6, pattern));
   }
 
   Future<int> count() async {
@@ -23,7 +36,14 @@ class ChargerRepository {
 
   Future<Map<String, Object?>?> getById(String id) async {
     final db = await LocalDatabase.instance.database;
-    final rows = await db.query('chargers', where: 'id = ?', whereArgs: [id], limit: 1);
+    final rows = await db.rawQuery('''
+      SELECT c.*, o.name AS owner_name, o.owner_type AS owner_type,
+             l.name AS location_name, l.location_type AS location_type
+      FROM chargers c
+      LEFT JOIN owners o ON o.id = c.owner_id
+      LEFT JOIN locations l ON l.id = c.location_id
+      WHERE c.id = ? LIMIT 1
+    ''', [id]);
     return rows.isEmpty ? null : rows.first;
   }
 
@@ -36,6 +56,8 @@ class ChargerRepository {
     required double? voltage,
     required double? current,
     required String notes,
+    String? ownerId,
+    String? locationId,
   }) async {
     if (brand.trim().isEmpty) throw ArgumentError('Merk wajib diisi');
     if (voltage != null && (!voltage.isFinite || voltage <= 0)) throw ArgumentError('Tegangan tidak valid');
@@ -49,6 +71,8 @@ class ChargerRepository {
         'serial_number': serialNumber.trim().isEmpty ? null : serialNumber.trim(),
         'charger_type': chargerType, 'voltage': voltage, 'current': current,
         'notes': notes.trim().isEmpty ? null : notes.trim(),
+        'owner_id': ownerId,
+        'location_id': locationId,
       };
       final changed = values.keys.where((key) => previous.first[key] != values[key]).toList();
       if (changed.isEmpty) return;
@@ -69,6 +93,8 @@ class ChargerRepository {
     required double? voltage,
     required double? current,
     required String notes,
+    String? ownerId,
+    String? locationId,
   }) async {
     if (brand.trim().isEmpty) throw ArgumentError('Merk wajib diisi');
     if (voltage != null && (!voltage.isFinite || voltage <= 0)) throw ArgumentError('Tegangan tidak valid');
@@ -87,7 +113,9 @@ class ChargerRepository {
         'model': model.isEmpty ? null : model,
         'serial_number': serialNumber.isEmpty ? null : serialNumber,
         'charger_type': chargerType, 'voltage': voltage, 'current': current,
-        'notes': notes.isEmpty ? null : notes, 'created_at': now, 'updated_at': now,
+        'notes': notes.trim().isEmpty ? null : notes.trim(),
+        'owner_id': ownerId, 'location_id': locationId,
+        'created_at': now, 'updated_at': now,
       });
       await txn.insert('charger_events', {
         'id': const Uuid().v4(), 'charger_id': id,
