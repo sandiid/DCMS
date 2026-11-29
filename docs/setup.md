@@ -12,6 +12,7 @@ cd DCMS
 flutter create --platforms=android .
 flutter pub get
 flutter analyze
+flutter test
 flutter run
 ```
 
@@ -32,6 +33,7 @@ Generate Android platform files only if missing. Review generated files before r
 - QR display and offline camera scan
 - Multiple locally stored charger photos from camera/gallery
 - Local ZIP backup and restore from Android document picker; contains database rows and photos
+- Multi-charger QR label selection; preview, save PDF and print 18 labels per A4 sheet
 
 ## Critical Android data privacy
 Before entering real company/customer data, obtain company permission and review the generated Android manifest:
@@ -40,6 +42,9 @@ Before entering real company/customer data, obtain company permission and review
 - Photos live in private application documents and may be deleted on uninstall or clearing app data.
 - Database + photo ZIP backup/restore source has been implemented but **has not passed device restoration testing**. Do not treat this version as safe for real records yet.
 - Never commit real charger/customer photos, local SQLite DB or backups to this public repository.
+
+## M1.6 Bulk QR labels
+See [m1.6-qr-labels.md](m1.6-qr-labels.md) for fixed A4 layout, multi-select, saving PDF and physical print/scan checks. Print A4 portrait at 100% (Actual Size), not Fit to page.
 
 ## M1.5 Backup & Restore
 See [m1.5-backup-restore.md](m1.5-backup-restore.md) for archive details and restoration tests. ZIP backups are unencrypted; store them only where company policy allows.
