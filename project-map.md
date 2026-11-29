@@ -112,7 +112,8 @@ Security boundary: the Supabase publishable key may be included in a mobile app;
 ## M2.3 — Online-only Charger Pilot (2026-11-29)
 
 - **Sandbox isolation:** created separate `DCMS Pilot` organization; same verified initial Admin is an active member. `DCMS Workshop` remains read-only and contains no migrated chargers.
-- Supabase migration `20261129053426_dcms_pilot_create_charger_atomic_idempotent_rpc`: added protected `charger_create_operations` ledger, service_role-only `public.dcms_register_charger_pilot` SECURITY INVOKER SQL RPC, server-side membership and sandbox checks, atomic per-org asset numbering, UUID creation, transactionally written `created` event and idempotent retries.
+- Supabase migration `20261129053426_dcms_pilot_create_charger_atomic_idempotent_rpc`:
+- `supabase/sql-reference/m2_3_atomic_charger_pilot.sql`: recorded SQL definition retrieved from remote project for future migration reconstruction; do not reapply directly to live DCMS. added protected `charger_create_operations` ledger, service_role-only `public.dcms_register_charger_pilot` SECURITY INVOKER SQL RPC, server-side membership and sandbox checks, atomic per-org asset numbering, UUID creation, transactionally written `created` event and idempotent retries.
 - `supabase/functions/pilot-create-charger/index.ts`: JWT-verified Edge Function; uses server-side Auth.getUser to obtain verified actor and calls service-only RPC. It does not expose service credentials.
 - `lib/features/cloud/data/cloud_pilot_charger_repository.dart`: validated online-only dummy input and request/reply structs.
 - `lib/features/cloud/presentation/cloud_pilot_charger_screen.dart`: dummy-only opt-in, fixed operation UUID/payload on retry, confirmation on abandonment, new created-asset result display.
