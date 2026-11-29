@@ -1,4 +1,4 @@
-# DCMS Project Map — M1.8 + Supabase Cloud Foundation
+# DCMS Project Map — M2.1 Flutter Supabase Auth + M1.8 SQLite
 
 ## Status
 Source through M1.8 committed; Android build and on-device migration/backup tests still pending. GitHub CI should be checked after final commits.
@@ -68,8 +68,24 @@ No changes to pubspec dependencies in M1.8; the project uses Dart SDK >=3.6, flu
 - Private `charger-photos` Supabase Storage bucket with active-member read-only policy and 10 MB object limit.
 - Cloud schema supports existing UUIDs, `CHG-xxxx` codes, cross-org foreign key checks, `row_version`, and legacy operator attribution fields. No data seeded.
 - Supabase migrations were applied and verified through connected Supabase tools; see `docs/supabase-foundation.md` for migration records, security and staged migration plan.
-- **No Flutter Supabase client, cloud repository or sync engine has been implemented.** Existing `lib/core/database/local_database.dart` remains the only active app database.
+- **M2.1 adds a separate authenticated read-only Flutter cloud integration.** The existing `lib/core/database/local_database.dart` remains the only active application write database; no synchronization or cloud CRUD is implemented.
 - Next dependencies: Supabase Auth operator mapping and admin bootstrap, secure write operations and asset code allocator, safe SQLite/photo migration, and offline sync conflict handling. Do not cut over or insert real business data until these are verified.
+
+## M2.1 — Flutter Supabase Auth and read-only Cloud area
+
+- `pubspec.yaml`: exact version `supabase_flutter: 2.18.3`.
+- `lib/core/cloud/cloud_runtime.dart`: optional Supabase initialization using compile-time `SUPABASE_URL` (restricted to the approved project) and `SUPABASE_PUBLISHABLE_KEY`; rejects secret/service keys and placeholder keys. Failure never prevents local application startup.
+- `lib/main.dart`: invokes `CloudRuntime.initialize()` before the existing `ProviderScope`.
+- `lib/features/cloud/data/cloud_catalog_repository.dart`: `CloudMembership` and `CloudCharger` read models; Supabase Auth/RLS-filtered SELECT of `organization_members` and `chargers`, limited to first 250 rows.
+- `lib/features/cloud/presentation/cloud_screen.dart`: operator email/password login, session-aware refresh, sign out, authorized organization choice and read-only cloud charger preview. **No sign-up, write APIs, or privilege elevation.**
+- `lib/app/app.dart`: `/cloud` route; Dashboard exposes `Supabase Cloud / Login` button.
+- `cloud-config.example.json`: public template only; untracked `dcms.local.json` passed via `--dart-define-from-file` and ignored by `.gitignore`.
+- `test/cloud_config_test.dart`: build key/project guard and cloud row mapping.
+- `docs/m2.1-flutter-supabase-auth.md`: setup, admin bootstrap prerequisites, Android release Internet permission and acceptance tests.
+
+Data separation: existing charger operations, PDFs/labels, photos, scanner and backup remain on SQLite v4. The cloud screen is **read-only** and the Supabase project contains no migrated charger rows and no user memberships until a privileged administrator provisions verified Auth users and `organization_members`.
+
+Security boundary: the Supabase publishable key may be included in a mobile app; SQL privileges and organization-scoped RLS control reads. No service keys or elevated credentials are in the client. Local operator role metadata is not Supabase Auth identity. No live cloud writes/asset number allocation until server-side authorization and sync are built and tested.
 
 ## Remaining work
 Authenticated operator access and enforceable permissions; strong audit; import/print/restore acceptance testing; Android backup policy; real-device deployment decision.
