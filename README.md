@@ -2,7 +2,7 @@
 
 Flutter Android inventory system for industrial forklift battery chargers.
 
-## Status — M3.1 Supabase Inventory + Workshop Operations
+## Status — M3.2 Login-first UI + Supabase Workshop Operations
 
 **New operational source: Supabase PostgreSQL** when the application is built with the approved DCMS publishable key. DCMS Workshop and DCMS Pilot are separate organizations.
 
@@ -26,6 +26,19 @@ Flutter Android inventory system for industrial forklift battery chargers.
 - Local ZIP backup/restore **only** affects the old SQLite archive; it does **not** back up or restore Supabase.
 - Builds without a valid cloud configuration remain in labeled **legacy SQLite mode**. A configured cloud failure never silently falls back to SQLite writes.
 - Online-only operational workflow: if offline, cloud writes do **not** proceed. Reliable offline outbox/synchronization is a future milestone.
+
+## M3.2 — Login-first professional app UI
+
+The app now starts on **Supabase Login** when no session exists. After successful login or when a saved session is still active, users land on the Workshop Dashboard. All authorized screens share persistent bottom tabs: **Dashboard, Charger, Scan, Spare Part, Akun**.
+
+- Professional dark industrial theme and consistent Material 3 buttons/cards.
+- Live dashboard metrics from the authenticated `DCMS Workshop`: total chargers, open part-shortage cases, quantity of needed spare parts, count of charger brands, and per-brand bars. No demo counts.
+- Searchable charger cards, QR scan, import XLSX, PDF label tools and charger registration.
+- Account screen includes current verified organization role, cloud administration, migration/archive and sign-out.
+- Realtime route protection on Supabase Auth events: logout returns to Login, and cross-account cached data are invalidated.
+- A build without valid Supabase configuration displays a setup error instead of entering unrestricted legacy mode.
+
+[Login/navigation structure and Android QA guide](docs/m3.2-login-navigation-ui.md).
 
 ## M3.1 — Workshop Operations
 
