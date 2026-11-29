@@ -5,12 +5,14 @@ import '../features/chargers/presentation/charger_detail_screen.dart';
 import '../features/chargers/presentation/charger_scan_screen.dart';
 import '../features/chargers/presentation/charger_list_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
+import '../features/backup/presentation/backup_screen.dart';
 
 final _router = GoRouter(routes: [
   GoRoute(path: '/', builder: (context, state) => const DashboardScreen()),
   GoRoute(path: '/chargers', builder: (context, state) => const ChargerListScreen()),
   GoRoute(path: '/chargers/new', builder: (context, state) => const ChargerCreateScreen()),
   GoRoute(path: '/scan', builder: (context, state) => const ChargerScanScreen()),
+  GoRoute(path: '/backup', builder: (context, state) => const BackupScreen()),
   GoRoute(
     path: '/chargers/:id/edit',
     builder: (context, state) => ChargerCreateScreen(chargerId: state.pathParameters['id']),
