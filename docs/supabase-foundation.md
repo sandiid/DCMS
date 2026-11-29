@@ -13,7 +13,7 @@
 ## Migrations applied on remote project
 1. `20261129031503_dcms_initial_cloud_schema_rls_storage`: 9 tables, read-only membership-scoped RLS and private photo bucket.
 2. `20261129031522_dcms_explicit_private_asset_counter_policy`: explicit client-deny read policy for internal counter.
-3. `dcms_cover_foreign_key_indexes`: supporting indexes for actor, creator, owner and location foreign keys (read Supabase migration history for the assigned version).
+3. `20261129031536_dcms_cover_foreign_key_indexes`: supporting indexes for actor, creator, owner and location foreign keys.
 
 These migrations were applied directly through the Supabase management connector. **Do not recreate them manually on the same project**. Before local development/CI replication, pull the remote migration history/schema with the official Supabase CLI workflow and review the generated migrations. The GitHub repository currently does not contain a generated schema snapshot.
 
@@ -43,7 +43,7 @@ Composite foreign keys enforce that owner, location, charger event and photo ref
 - No bootstrap admin has been added, and there are no seeded company records.
 - **Do not use `auth.user_metadata` or client-selected role fields as proof of permissions.** Authorization comes from server-controlled `organization_members` combined with `auth.uid()`.
 - Never put a Supabase `service_role` key or other secret in Android code, `.env.example`, or public GitHub. A publishable key can be used in the Flutter client after RLS is reviewed.
-- Remote security advisors reported zero issues after initial setup. Recheck advisors after any future migration and RLS or Storage policy change.
+- Remote security advisors reported zero issues after initial setup. Performance advisor has only informational **unused indexes** notices because the tables are newly created and empty; foreign-key index warnings were addressed. Recheck advisors after any future migration and RLS or Storage policy change.
 - No customer data or employee accounts have been created.
 
 ### Storage
