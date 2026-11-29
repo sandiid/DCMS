@@ -73,6 +73,7 @@ class _DcmsAppState extends ConsumerState<DcmsApp> {
       // from being displayed if another operator logs into this device.
       ref.invalidate(chargerCountProvider);
       ref.invalidate(chargerSearchProvider);
+      ref.invalidate(chargerElectricalFilterProvider);
       ref.invalidate(dcmsDashboardProvider);
       ref.invalidate(chargerListProvider);
       ref.invalidate(chargerDetailProvider);
