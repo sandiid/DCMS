@@ -1,3 +1,13 @@
+# DCMS Project Map — M3.2.1 Workflow Async Refresh Hotfix (2026-11-29)
+
+## M3.2.1 — Fix Flutter setState Future-return crash
+
+- **Root cause:** expression-bodied `setState(() => overview = load())`, `setState(() => overview = repo.chargerOverview(...))`, and `setState(() => pending = repository.pendingOperations())` returned `Future` to Flutter and triggered the runtime red screen.
+- **Changed source:** `lib/features/workflows/presentation/workshop_parts_screen.dart`, `charger_workflow_screen.dart`, and `pending_workflows_screen.dart`.
+- **Lifecycle:** load the initial `Future` directly in `initState()` without `setState`; on manual refresh/success/replay, create the `Future` outside a synchronous `setState(() { ... })` and guard with `mounted`.
+- **Unchanged:** Supabase reads/writes, outbox operation IDs, RLS policies, migrations, stock accounting, charger QR data and navigation.
+- **Verification pending:** Flutter SDK unavailable in assistant environment. Run `flutter analyze`, `flutter test`, and Android smoke-test all three workflow tabs including reload, failed network and retry. No release build validated yet.
+
 # DCMS Project Map — M3.2 Login-first Navigation & Dashboard + M3.1 Workflows (2026-11-29)
 
 ## M3.2 — Login first, persistent navigation and professional dashboard
