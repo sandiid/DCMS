@@ -46,6 +46,12 @@ Before entering real company/customer data, obtain company permission and review
 - Database + photo ZIP backup/restore source has been implemented but **has not passed device restoration testing**. Do not treat this version as safe for real records yet.
 - Never commit real charger/customer photos, local SQLite DB or backups to this public repository.
 
+## M2.1 Flutter Supabase Cloud Login
+
+See [m2.1-flutter-supabase-auth.md](m2.1-flutter-supabase-auth.md) for the full setup. Copy `cloud-config.example.json` to `dcms.local.json`, replace `SUPABASE_PUBLISHABLE_KEY` with the publishable key from the DCMS Supabase dashboard, and run `flutter run --dart-define-from-file=dcms.local.json`. Keep `dcms.local.json` out of Git. Verify Android release `INTERNET` permission in the locally generated manifest.
+
+Only authentication and read-only cloud membership/inventory inspection are enabled. The existing charger CRUD/QR/photos and backups remain SQLite v4; no automatic migration or sync is active.
+
 ## M1.8 Operators and Audit Trail
 See [m1.8-operators-audit.md](m1.8-operators-audit.md). Create/select a local operator on Dashboard before recording charger mutations. Existing SQLite v3 data migrates to v4 without uninstalling. Role labels are not secure permissions.
 
