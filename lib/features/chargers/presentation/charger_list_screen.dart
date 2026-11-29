@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_file_dialog/flutter_file_dialog.dart';
+import 'package:pdf/pdf.dart';
+import 'package:printing/printing.dart';
 
 import '../../../app/dcms_theme.dart';
 import '../data/charger_repository.dart';
+import '../domain/charger_report_document.dart';
+import '../../../core/cloud/cloud_runtime.dart';
 
 final chargerSearchProvider = StateProvider<String>((ref) => '');
 
@@ -21,6 +26,7 @@ class ChargerListScreen extends ConsumerStatefulWidget {
 
 class _ChargerListScreenState extends ConsumerState<ChargerListScreen> {
   late final TextEditingController _search;
+  bool _reportBusy = false;
 
   @override
   void initState() {
@@ -41,6 +47,112 @@ class _ChargerListScreenState extends ConsumerState<ChargerListScreen> {
     } catch (_) {
       // The loading/error widget is the source of UI error reporting.
     }
+  }
+
+  Future<bool?> _chooseReportScope() async {
+    final query = ref.read(chargerSearchProvider).trim();
+    if (query.isEmpty) return false;
+
+    return showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Pilih data laporan'),
+        content: Text(
+          'Ada pencarian aktif: "$query".\n'
+          'Ekspor semua charger atau hanya yang cocok dengan pencarian?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Semua Charger'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Hasil Pencarian'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _reportFileName(DateTime at, String extension) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    final stamp = '${at.year}${two(at.month)}${two(at.day)}'
+        '-${two(at.hour)}${two(at.minute)}';
+    return 'DCMS-Laporan-Charger-$stamp.$extension';
+  }
+
+  Future<void> _exportReport({required bool printDirectly}) async {
+    if (_reportBusy) return;
+    final filtered = await _chooseReportScope();
+    if (!mounted || filtered == null) return;
+
+    final query = filtered ? ref.read(chargerSearchProvider).trim() : '';
+    final now = DateTime.now();
+    final scope = filtered ? 'Pencarian: $query' : 'Semua charger';
+    final source = CloudRuntime.shouldUseCloud
+        ? 'DCMS Workshop (Supabase)'
+        : 'Arsip SQLite lokal';
+
+    setState(() => _reportBusy = true);
+    try {
+      // Fetch a fresh, RLS-scoped snapshot, not just the visible list.
+      // Repository.list paginates Supabase results (including >1000 rows).
+      final chargers = await ref.read(chargerRepositoryProvider)
+          .list(query: query);
+      if (!mounted) return;
+      if (chargers.isEmpty) {
+        _notify('Tidak ada charger untuk diekspor.');
+        return;
+      }
+
+      if (printDirectly) {
+        final bytes = await ChargerReportDocument.buildPrintPdf(
+          chargers: chargers,
+          generatedAt: now,
+          source: source,
+          scope: scope,
+        );
+        await Printing.layoutPdf(
+          name: _reportFileName(now, 'pdf'),
+          format: PdfPageFormat.a4.landscape,
+          onLayout: (_) async => bytes,
+        );
+        // Opening the printer dialog does not prove physical printing finished.
+      } else {
+        final bytes = ChargerReportDocument.buildExcel(
+          chargers: chargers,
+          generatedAt: now,
+          source: source,
+          scope: scope,
+        );
+        final saved = await FlutterFileDialog.saveFile(
+          params: SaveFileDialogParams(
+            data: bytes,
+            fileName: _reportFileName(now, 'xlsx'),
+            mimeTypesFilter: const [
+              'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ],
+            localOnly: true,
+          ),
+        );
+        if (saved == null) {
+          _notify('Penyimpanan Excel dibatalkan.');
+        } else {
+          _notify('Laporan Excel berisi ${chargers.length} charger tersimpan.');
+        }
+      }
+    } catch (error) {
+      _notify('Gagal membuat laporan: $error');
+    } finally {
+      if (mounted) setState(() => _reportBusy = false);
+    }
+  }
+
+  void _notify(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   Widget _chargerCard(Map<String, Object?> charger) {
@@ -195,6 +307,43 @@ class _ChargerListScreenState extends ConsumerState<ChargerListScreen> {
                     ),
                   ),
                 ),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: _reportBusy
+                          ? null
+                          : () => _exportReport(printDirectly: false),
+                      icon: const Icon(Icons.file_download_outlined),
+                      label: const Text('Export Excel'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _reportBusy
+                          ? null
+                          : () => _exportReport(printDirectly: true),
+                      icon: const Icon(Icons.print_outlined),
+                      label: const Text('Cetak Laporan A4'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 5),
+                const Text(
+                  'Excel (.xlsx) untuk diolah; cetak langsung via PDF A4 landscape.',
+                  style: TextStyle(
+                    color: DcmsPalette.secondary,
+                    fontSize: 11,
+                  ),
+                ),
+                if (_reportBusy) ...[
+                  const SizedBox(height: 12),
+                  const LinearProgressIndicator(),
+                  const Padding(
+                    padding: EdgeInsets.only(top: 6),
+                    child: Text('Mengambil data dan membuat laporan...'),
+                  ),
+                ],
                 const SizedBox(height: 17),
                 rows.when(
                   loading: () => const Padding(
