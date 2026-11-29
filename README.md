@@ -3,7 +3,7 @@
 Local-first Flutter Android application for tracking forklift battery chargers in a workshop.
 
 ## Development status
-**Milestone M2.2: Flutter Supabase Auth, read-only cloud inventory and Admin operator management integrated.** Supabase is initialized from build configuration; charger CRUD, QR, photos, Excel and backup still use SQLite v4. No data migration or cloud write access yet.
+**Milestone M2.3: Isolated online-only dummy charger registration built on Supabase, alongside M2.2 operator management.** Supabase is initialized from build configuration; charger CRUD, QR, photos, Excel and backup still use SQLite v4. No data migration or cloud write access yet.
 
 ## Implemented source
 - Dashboard and searchable charger inventory
@@ -30,6 +30,12 @@ Local-first Flutter Android application for tracking forklift battery chargers i
 - [Admin operator management, SMTP and OTP setup](docs/m2.2-operator-management.md).
 
 - [M2.3 charger cloud write and SQLite migration architecture](docs/m2.3-charger-cloud-migration-plan.md) defines atomic asset numbering, idempotent commands, QR compatibility and phased migration tests. **This is a design document, not live cloud charger CRUD.**
+## M2.3 online-only charger pilot
+- Added isolated **DCMS Pilot** organization with an Admin membership; **DCMS Workshop** remains unaffected.
+- Cloud registration of **dummy chargers only** via JWT-verified `pilot-create-charger` Edge Function. Postgres assigns immutable UUID and atomic `CHG-xxxx` asset codes, writes an authenticated audit event and guarantees per-operation idempotency.
+- Flutter: `Supabase Cloud → DCMS Pilot → Registrasi Charger Dummy (Pilot)`. This is not the existing SQLite inventory; no production data migration, photo upload, cloud editing, or offline sync yet.
+- [M2.3 pilot implementation and test instructions](docs/m2.3-online-pilot-implementation.md).
+
 ## Planned next
 - Physical print/scan tests and PDF layout verification
 - XLSX import Android acceptance and data-quality tests
