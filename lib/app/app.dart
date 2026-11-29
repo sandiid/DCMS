@@ -13,6 +13,8 @@ import '../features/cloud/presentation/cloud_screen.dart';
 import '../features/cloud/presentation/cloud_operators_screen.dart';
 import '../features/cloud/presentation/cloud_invite_activation_screen.dart';
 import '../features/cloud/presentation/cloud_pilot_charger_screen.dart';
+import '../features/cloud/presentation/legacy_migration_screen.dart';
+import '../features/cloud/presentation/legacy_inventory_screen.dart';
 
 final _router = GoRouter(routes: [
   GoRoute(path: '/', builder: (context, state) => const DashboardScreen()),
@@ -22,6 +24,8 @@ final _router = GoRouter(routes: [
   GoRoute(path: '/chargers/import', builder: (context, state) => const ChargerImportScreen()),
   GoRoute(path: '/scan', builder: (context, state) => const ChargerScanScreen()),
   GoRoute(path: '/backup', builder: (context, state) => const BackupScreen()),
+  GoRoute(path: '/legacy/migrate', builder: (context, state) => const LegacyMigrationScreen()),
+  GoRoute(path: '/legacy/inventory', builder: (context, state) => const LegacyInventoryScreen()),
   GoRoute(path: '/operators', builder: (context, state) => const OperatorScreen()),
   GoRoute(path: '/cloud', builder: (context, state) => const CloudScreen()),
   GoRoute(path: '/cloud/activate', builder: (context, state) => const CloudInviteActivationScreen()),
