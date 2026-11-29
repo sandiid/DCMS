@@ -15,7 +15,7 @@ class ChargerRepository {
   final OperatorSession _operatorSession;
 
   Future<List<Map<String, Object?>>> list({String query = ''}) async {
-    if (CloudRuntime.isReady) return const CloudWorkshopRepository().list(query: query);
+    if (CloudRuntime.shouldUseCloud) return const CloudWorkshopRepository().list(query: query);
     final db = await LocalDatabase.instance.database;
     final term = query.trim();
     const baseSql = '''
@@ -39,14 +39,14 @@ class ChargerRepository {
   }
 
   Future<int> count() async {
-    if (CloudRuntime.isReady) return const CloudWorkshopRepository().count();
+    if (CloudRuntime.shouldUseCloud) return const CloudWorkshopRepository().count();
     final db = await LocalDatabase.instance.database;
     final rows = await db.rawQuery('SELECT COUNT(*) AS total FROM chargers');
     return (rows.first['total'] as int?) ?? 0;
   }
 
   Future<Map<String, Object?>?> getById(String id) async {
-    if (CloudRuntime.isReady) return const CloudWorkshopRepository().getById(id);
+    if (CloudRuntime.shouldUseCloud) return const CloudWorkshopRepository().getById(id);
     final db = await LocalDatabase.instance.database;
     final rows = await db.rawQuery('''
       SELECT c.*, o.name AS owner_name, o.owner_type AS owner_type,
@@ -72,7 +72,7 @@ class ChargerRepository {
     String? locationId,
     int? expectedRowVersion,
   }) async {
-    if (CloudRuntime.isReady) {
+    if (CloudRuntime.shouldUseCloud) {
       if (expectedRowVersion == null) {
         throw StateError('Versi charger belum dimuat; buka ulang halaman edit.');
       }
@@ -151,7 +151,7 @@ class ChargerRepository {
     String? locationId,
     String? operationId,
   }) async {
-    if (CloudRuntime.isReady) {
+    if (CloudRuntime.shouldUseCloud) {
       final result = await const CloudWorkshopRepository().command('create', {
         'brand': brand,
         'model': model,
