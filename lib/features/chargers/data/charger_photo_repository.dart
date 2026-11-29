@@ -42,7 +42,7 @@ class ChargerPhotoRepository {
   }
 
   Future<List<ChargerPhoto>> forCharger(String chargerId) async {
-    if (CloudRuntime.isReady) {
+    if (CloudRuntime.shouldUseCloud) {
       final cloud = const CloudWorkshopRepository();
       final orgId = await cloud.organizationId();
       final client = cloud.client;
@@ -99,7 +99,7 @@ class ChargerPhotoRepository {
     required XFile selected,
     required ImageSource source,
   }) async {
-    if (CloudRuntime.isReady) {
+    if (CloudRuntime.shouldUseCloud) {
       final cloud = const CloudWorkshopRepository();
       final orgId = await cloud.organizationId();
       final client = cloud.client;
