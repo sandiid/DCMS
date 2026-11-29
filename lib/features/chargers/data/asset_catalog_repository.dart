@@ -57,7 +57,7 @@ class AssetCatalogRepository {
     required String table,
     required String typeColumn,
   }) async {
-    if (CloudRuntime.isReady) {
+    if (CloudRuntime.shouldUseCloud) {
       final rows = await const CloudWorkshopRepository().catalogs(table);
       return [
         for (final row in rows)
@@ -89,7 +89,7 @@ class AssetCatalogRepository {
     final cleanName = name.trim();
     if (cleanName.isEmpty) throw ArgumentError('Nama tidak boleh kosong');
     if (cleanName.length > 100) throw ArgumentError('Nama maksimal 100 karakter');
-    if (CloudRuntime.isReady) {
+    if (CloudRuntime.shouldUseCloud) {
       final result = await const CloudWorkshopRepository().command(
         table == 'owners' ? 'add_owner' : 'add_location',
         {'name': cleanName, 'type': type},
