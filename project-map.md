@@ -67,7 +67,7 @@ Excel import with preview/dedup; operator roles/audit attribution; verify backup
 ## M1.7 type-check fix
 
 - `lib/features/import/data/xlsx_import_parser.dart`: use `TextCellValue().value.toString()` instead of returning `Object` from `_valueToText`, which has a `String` return type. Fix commit `73bbc0b`.
-- Verify via `flutter analyze`, `flutter test`, and `flutter run` on target device; CI status must be checked independently.
+- Verify via `flutter analyze`, `flutter test`, and `flutter run` on target device; CI status must be checked independently. Workflow now invokes `flutter analyze --no-fatal-infos` so SDK deprecation info messages do not block tests, while compile errors and warnings still fail.
 
 ## Change policy
 
