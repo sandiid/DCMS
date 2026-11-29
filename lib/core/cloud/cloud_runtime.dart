@@ -47,18 +47,23 @@ class CloudRuntime {
   CloudRuntime._();
 
   static bool _ready = false;
+  static bool _cloudRequested = false;
   static String? startupError;
 
   static bool get isReady => _ready;
+  // Never silently resume SQLite writes if a configured cloud startup fails.
+  static bool get shouldUseCloud => _cloudRequested;
   static SupabaseClient? get client => _ready ? Supabase.instance.client : null;
 
   static Future<void> initialize() async {
     const config = CloudConfig.fromBuild;
     final validation = config.validationError;
     if (validation != null) {
+      _cloudRequested = false;
       startupError = validation;
       return;
     }
+    _cloudRequested = true;
     try {
       await Supabase.initialize(
         url: config.url,
