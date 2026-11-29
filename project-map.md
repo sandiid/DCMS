@@ -1,3 +1,16 @@
+# DCMS Project Map — M3.4 Charger Volt/Ampere Filters (2026-11-29)
+
+## M3.4 — Exact numeric specification filter + report alignment
+
+- **UI:** `lib/features/chargers/presentation/charger_list_screen.dart` has independent numeric Volt and Ampere fields below search, combined AND matching, decimal comma/dot parsing, invalid-input hints and Reset Filter; charger cards now show rated V/A.
+- **Single filter logic:** `lib/features/chargers/domain/charger_electrical_filter.dart` handles parsing, strict positive-number validation, exact equality for database `num` or numeric text, and filtered subsets. Missing/nonmatching electrical values are excluded when a criterion is active.
+- **Provider flow:** `chargerFilteredListProvider` maps `AsyncValue` from existing `chargerListProvider`, so typing V/A filters already authorized/paginated charger list locally instead of repeatedly requesting Supabase. Existing free-text search continues at repository level, with ownership/location/etc.
+- **Report integration:** both XLSX and A4 print paths fetch an authorized fresh list, then call the same `ChargerElectricalFilter.apply`. Users can export All Chargers or Results of Search + Electrical Filters, with criteria recorded in report metadata.
+- **Account separation:** `lib/app/app.dart` invalidates new `chargerElectricalFilterProvider` alongside search/inventory providers on Supabase Auth changes.
+- **Test coverage:** `test/charger_electrical_filter_test.dart` covers Volt only, Ampere only, combined criteria, decimal comma, null values, invalid values and reset; `test/charger_electrical_filter_widget_test.dart` exercises field entry/count/reset. Android acceptance in `docs/m3.4-charger-electrical-filters.md`.
+- **Unchanged:** Supabase RLS and tables, UUID/QR, workshop stock, source data, XLSX/PDF formats, server functions and migration schemas. No new dependencies.
+- **Verification pending:** Flutter/Dart SDK not available in assistant environment; run `flutter analyze`, `flutter test` and Android device QA before production use.
+
 # DCMS Project Map — M3.3 Charger Report Export (2026-11-29)
 
 ## M3.3 — Excel XLSX and print-ready A4 inventory report
