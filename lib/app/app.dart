@@ -5,6 +5,7 @@ import '../features/chargers/presentation/charger_detail_screen.dart';
 import '../features/chargers/presentation/charger_scan_screen.dart';
 import '../features/chargers/presentation/charger_list_screen.dart';
 import '../features/chargers/presentation/qr_label_selection_screen.dart';
+import '../features/import/presentation/charger_import_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
 import '../features/backup/presentation/backup_screen.dart';
 
@@ -13,6 +14,7 @@ final _router = GoRouter(routes: [
   GoRoute(path: '/chargers', builder: (context, state) => const ChargerListScreen()),
   GoRoute(path: '/chargers/new', builder: (context, state) => const ChargerCreateScreen()),
   GoRoute(path: '/chargers/labels', builder: (context, state) => const QrLabelSelectionScreen()),
+  GoRoute(path: '/chargers/import', builder: (context, state) => const ChargerImportScreen()),
   GoRoute(path: '/scan', builder: (context, state) => const ChargerScanScreen()),
   GoRoute(path: '/backup', builder: (context, state) => const BackupScreen()),
   GoRoute(
