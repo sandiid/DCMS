@@ -1,7 +1,52 @@
-# DCMS Project Map — M2.3 Online Charger Pilot + M1.8 SQLite
+# DCMS Project Map — M2.4 Supabase Primary Inventory (2026-11-29)
 
-## Status
-Source through M1.8 committed; Android build and on-device migration/backup tests still pending. GitHub CI should be checked after final commits.
+## Current operational architecture
+
+**Configured builds:** Flutter UI → Riverpod → cloud-aware repositories → Supabase Auth → organization-scoped RLS SELECT or JWT-verified Edge Function (`workshop-assets`) → service-role-only PostgreSQL RPC → PostgreSQL + private Storage. Main operational tenant is `DCMS Workshop`. `DCMS Pilot` is isolated.
+
+**Cloud configuration absent:** explicit legacy SQLite v4 mode remains available for recovery. **Cloud startup failure with valid build config never permits silent SQLite writes.** No offline-first cloud sync engine yet.
+
+**Data integrity:** Legacy SQLite photos and rows have not been remotely erased; the migration wizard requires user-generated local ZIP backup and administrator confirmation. Initial production migration/on-device acceptance is still pending. The Supabase Workshop currently remains empty pending the user's authoritative-device migration.
+
+### M2.4 module map and dependencies
+
+| Module | Entry point / dependency | Current behavior |
+|---|---|---|
+| Supabase initialization | `lib/core/cloud/cloud_runtime.dart`, `main.dart` | Build URL/key validation; `shouldUseCloud` blocks accidental local fallback |
+| Cloud organization + Data API | `lib/features/cloud/data/cloud_workshop_repository.dart` | Resolve active Workshop membership, read charger/owner/location via RLS, invoke Edge commands |
+| Charger repository | `lib/features/chargers/data/charger_repository.dart` | Cloud count/list/detail/create/edit if cloud-configured, legacy SQLite otherwise; UUID/QR code preserved |
+| Owner/location catalogs | `lib/features/chargers/data/asset_catalog_repository.dart` | Cloud catalog reads and server-checked create, legacy SQLite fallback |
+| Photo storage | `lib/features/chargers/data/charger_photo_repository.dart` | Private Supabase Storage upload/download + server metadata/audit, temp cache for UI; legacy local photo files retained |
+| Audit history | `lib/features/chargers/data/charger_audit_repository.dart` | Read organization-scoped cloud events with server Actor UUID/legacy names; legacy local audit fallback |
+| XLSX import | `lib/features/import/data/charger_import_repository.dart`, `charger_import_screen.dart` | Cloud transactional import with stable operation UUID and server dedup/permissions; legacy SQLite fallback |
+| QR, PDF, detail, dashboard | `lib/features/chargers/presentation/*`, `dashboard_screen.dart` | Reuse cloud-aware repository; no QR identifier changes; cloud online-only |
+| Verified Auth + operator admin | `lib/features/cloud/presentation/cloud_screen.dart`, `cloud_operators_screen.dart`, `manage-operators` | Supabase Auth, active membership and server-enforced roles |
+| Legacy archive and migration | `legacy_inventory_screen.dart`, `legacy_migration_screen.dart`, `legacy_migration_service.dart` | Read-only SQLite archive, local ZIP backup, one-time SQL/Storage import, photo SHA-256 & count verification |
+| Legacy backups | `lib/features/backup/data/dcms_backup_service.dart` | **SQLite v4 only**; not a backup of cloud PostgreSQL/Auth/Storage |
+
+### Remote cloud SQL and deployed functions
+
+- Edge Function `workshop-assets` (`verify_jwt=true`): `supabase/functions/workshop-assets/index.ts` supports create, version-checked update, catalogs, photo metadata, Excel import, legacy snapshot and photo reconciliation. Validates `auth.getUser(jwt)` before server-owned credentials are used.
+- `dcms_workshop_command`: service-role-only `SECURITY INVOKER` RPC for workshop mutations, atomic `CHG-xxxx`, idempotent creation with `charger_create_operations`, optimistic `row_version`, actor-attributed audit and role gating.
+- `dcms_workshop_import_xlsx`: service-role-only idempotent full-batch transaction; `charger_import_operations` ledger.
+- `dcms_attach_charger_photo`: verify private Storage object against charger and audit upload.
+- `dcms_import_legacy_snapshot`, `dcms_finalize_legacy_photo`, `dcms_complete_legacy_migration`: Admin-only trusted cutover preserving local UUID, asset code, owner, location, event and photo IDs; cloud migration status tracked by `dcms_legacy_migrations`.
+- While `dcms_legacy_migrations.status=pending_photos`, workshop writes are blocked until photo reconciliation completes.
+- Security: RLS enabled for public tables, private Storage with org + charger folder checks, client write grants revoked, no service key in Flutter. Cloud writes have **not** been verified end to end on Android.
+- SQL reference snapshot: `supabase/sql-reference/m2_4_workshop_cloud_functions.sql` (functions/grants reference; remotely applied migration history is canonical).
+- Migration versions and on-device acceptance checklist: `docs/m2.4-supabase-cutover.md`.
+
+### Remaining M2.4 verification and future work
+
+1. **Do not delete SQLite or uninstall the Android app before migration and ZIP backup verification.**
+2. Run latest Flutter analyzer/test; perform authenticated Android Workshop CRUD, private photo upload, Excel import, QR and PDF tests.
+3. Run a protected one-time migration from the authoritative original HP; verify every record count and multiple printed UUID QR labels.
+4. Add proper cloud PostgreSQL/Storage backup and tested restoration, custom SMTP and leaked-password protection.
+5. Future: SQLite outbox, offline retry/sync, conflict resolution and multi-device offline testing (not present in M2.4).
+
+## Historical M1.8 and M2.1–M2.3 sections below
+
+The sections below record the state **at earlier milestones**. Statements that charger CRUD was local-only or that cloud writes did not exist were true then but are superseded by M2.4 above.
 
 ## Application
 - `lib/main.dart`: Flutter Riverpod bootstrap.
