@@ -37,11 +37,15 @@ class _WorkshopPartsScreenState extends State<WorkshopPartsScreen> {
   @override
   void initState() {
     super.initState();
-    refresh();
+    overview = load();
   }
 
   void refresh() {
-    setState(() => overview = load());
+    if (!mounted) return;
+    final nextOverview = load();
+    setState(() {
+      overview = nextOverview;
+    });
   }
 
   Future<PartsOverview> load() async {
