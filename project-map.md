@@ -1,4 +1,27 @@
-# DCMS Project Map — M2.4 Supabase Primary Inventory (2026-11-29)
+# DCMS Project Map — M3.1 Workshop Workflows + Supabase Primary Inventory (2026-11-29)
+
+## M3.1 — Full operational modules + resumable workflow writes
+
+The newer M3 modules extend the inventory blueprint. Historical M1–M2 sections remain below for traceability, but the *current source* is M3.1.
+
+| Layer | Source | Dependency / effect |
+|---|---|---|
+| Database structure | `supabase/sql-reference/m3_workflow_schema.sql` | RLS-protected `charger_inspections`, `charger_readiness`, `charger_repairs`, `components`, `component_stock`, `component_shortages`, `component_transfers`, `purchase_requests`, and private `dcms_workflow_operations` |
+| Transactional server workflow | `supabase/sql-reference/m3_workflow_rpc.sql` | `dcms_workflow_command` with active member role checks, immutable UUID operation IDs, atomic stock changes, audited inspection/repair events and separate PASS vs ready decision |
+| Backend gateway | `supabase/functions/workshop-workflows/index.ts` | Verifies Supabase Auth user JWT and confirmed email before calling service-role-only RPC. Never trusts role/actor IDs supplied by Flutter |
+| SQL performance | `supabase/sql-reference/m3_workflow_fk_indexes.sql` | FK coverage for readiness reviewer and purchase shortage relationships |
+| Workflow data access | `lib/features/workflows/data/workshop_workflow_repository.dart` | Tenant-scoped read models and HTTP commands. Every command staged to private SQLite outbox BEFORE network transmission |
+| Durable pending queue | `lib/features/workflows/data/workflow_outbox.dart` | Separate `dcms_workflow_outbox.db`, keyed by authenticated actor, preserves idempotent commands across Android restarts and temporary disconnection; does not change legacy `dcms.db` |
+| Charger testing and repair UI | `lib/features/workflows/presentation/charger_workflow_screen.dart` | Inspector logs SOP/compatibility/PASS, Supervisor/Admin reviews ready-for-use, repair lifecycle and shortage reports |
+| Component/stock/procurement UI | `lib/features/workflows/presentation/workshop_parts_screen.dart` | Component catalog, location stock, approved transfers and procurement lifecycle |
+| Queue recovery UI | `lib/features/workflows/presentation/pending_workflows_screen.dart` | Per-user pending operation replay and explicit cancellation warning |
+| Navigation | `lib/app/app.dart`, `dashboard_screen.dart`, `charger_detail_screen.dart` | Routes `/workshop/parts`, `/workshop/pending`, `/chargers/:id/workflow` |
+| Tests | `test/workflow_operation_test.dart` | Stable immutable operation ID and JSON payload persistence/replay behavior |
+| Documentation | `docs/m3-workshop-workflows.md` | Complete feature matrix, authorization boundaries, QA checklist and remaining limitations |
+
+**Business safety:** A PASS inspection is not equal to READY. A separate Supervisor/Admin authorization, a current PASS after the latest completed repair, and no active repair/shortage are necessary for READY. Concurrent readiness-sensitive actions lock the charger row to prevent wrong status. An authorized stock transfer debits and credits stock in one PostgreSQL transaction; procurement reception is idempotent.
+
+**Scope warning:** The outbox is currently **M3 workflow-only** and is manually retried. M2.4 charger CRUD, photos and Excel imports are still online-only. No complete two-way offline sync or offsite automated Postgres + Storage backup has been delivered. Old SQLite v4 asset data must still be migrated via M2.4 wizard on the authoritative Android phone after ZIP backup and verification. Do not claim full production readiness until Android and cross-device QA succeeds.
 
 ## Current operational architecture
 
