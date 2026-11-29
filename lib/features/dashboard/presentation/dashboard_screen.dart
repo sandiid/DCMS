@@ -44,6 +44,12 @@ class DashboardScreen extends ConsumerWidget {
             label: const Text('Buka Charger Inventory'),
           ),
           const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () => context.go('/backup'),
+            icon: const Icon(Icons.backup_outlined),
+            label: const Text('Backup & Restore Lokal'),
+          ),
+          const SizedBox(height: 12),
           const Text('Data tersimpan lokal di perangkat. Cloud belum aktif.'),
         ],
       ),
