@@ -1,6 +1,6 @@
 
 -- M3 operational commands, service_role-only. All actions are idempotent.
-create function public.dcms_workflow_command(
+create or replace function public.dcms_workflow_command(
  p_actor uuid,p_org uuid,p_action text,p_payload jsonb,p_operation uuid
 ) returns jsonb
 language plpgsql volatile security invoker
@@ -79,6 +79,22 @@ begin
        where organization_id=p_org and id=v_charger) then
      raise exception 'Charger not in this organization' using errcode='23503';
    end if;
+ end if;
+
+
+ -- Serialize readiness-sensitive workflows through the charger row lock.
+ -- Without this, a concurrent repair could race a Ready-for-Use decision.
+ if p_action='repair_status' then
+   select r.charger_id into v_charger from public.charger_repairs r
+     where r.organization_id=p_org and r.id=(p_payload->>'repair_id')::uuid;
+ elsif p_action='shortage_resolve' then
+   select s.charger_id into v_charger from public.component_shortages s
+     where s.organization_id=p_org and s.id=(p_payload->>'shortage_id')::uuid;
+ end if;
+ if v_charger is not null then
+   perform 1 from public.chargers c
+      where c.organization_id=p_org and c.id=v_charger for update;
+   if not found then raise exception 'Charger not found' using errcode='P0002';end if;
  end if;
 
  if p_action='inspect' then
