@@ -1,4 +1,4 @@
-# DCMS Project Map — M2.2 Cloud Operator Management + M1.8 SQLite
+# DCMS Project Map — M2.3 Online Charger Pilot + M1.8 SQLite
 
 ## Status
 Source through M1.8 committed; Android build and on-device migration/backup tests still pending. GitHub CI should be checked after final commits.
@@ -108,6 +108,18 @@ Security boundary: the Supabase publishable key may be included in a mobile app;
 - `docs/m2.3-charger-cloud-migration-plan.md` maps SQLite v4 tables to cloud schema and defines server-verified role checks, immutable UUID + asset codes, transactional per-org asset sequencing, idempotent operations, optimistic version conflicts, secure photo flows, data integrity checks and offline outbox requirements.
 - **Planning only:** No charger write permission or cloud sync has been enabled. Current Supabase `chargers` still contains 0 rows, and the existing Flutter SQLite repository remains the only charger write path.
 - Critical migration gate: validate M1.5 local ZIP restoration and QR compatibility before importing operational data. Operator SMTP setup and on-device Auth test remain pending.
+
+## M2.3 — Online-only Charger Pilot (2026-11-29)
+
+- **Sandbox isolation:** created separate `DCMS Pilot` organization; same verified initial Admin is an active member. `DCMS Workshop` remains read-only and contains no migrated chargers.
+- Supabase migration `20261129053426_dcms_pilot_create_charger_atomic_idempotent_rpc`: added protected `charger_create_operations` ledger, service_role-only `public.dcms_register_charger_pilot` SECURITY INVOKER SQL RPC, server-side membership and sandbox checks, atomic per-org asset numbering, UUID creation, transactionally written `created` event and idempotent retries.
+- `supabase/functions/pilot-create-charger/index.ts`: JWT-verified Edge Function; uses server-side Auth.getUser to obtain verified actor and calls service-only RPC. It does not expose service credentials.
+- `lib/features/cloud/data/cloud_pilot_charger_repository.dart`: validated online-only dummy input and request/reply structs.
+- `lib/features/cloud/presentation/cloud_pilot_charger_screen.dart`: dummy-only opt-in, fixed operation UUID/payload on retry, confirmation on abandonment, new created-asset result display.
+- `lib/features/cloud/presentation/cloud_screen.dart`: link to pilot registration only when `DCMS Pilot` membership selected; `lib/app/app.dart` adds `/cloud/pilot/:organizationId/new`.
+- `test/cloud_pilot_charger_test.dart`: input validation and output model tests; `docs/m2.3-online-pilot-implementation.md`: precise staged QA and rollback proof.
+- SQL transaction tests passed (idempotent replay, two different codes, rejection of different-payload retry, nonmember/real workshop rejection, event count). Transaction rolled back; cloud still had zero charger rows at the point of testing.
+- **Still no change** to existing `lib/features/chargers/data/charger_repository.dart`, local SQLite v4/QR, photo/backup/import systems. Cloud pilot cannot import old data or perform cloud updates; mobile end-to-end tests and multi-device concurrency still pending.
 
 ## Remaining work
 Authenticated operator access and enforceable permissions; strong audit; import/print/restore acceptance testing; Android backup policy; real-device deployment decision.
