@@ -17,6 +17,7 @@ import '../features/cloud/presentation/legacy_migration_screen.dart';
 import '../features/cloud/presentation/legacy_inventory_screen.dart';
 import '../features/workflows/presentation/charger_workflow_screen.dart';
 import '../features/workflows/presentation/workshop_parts_screen.dart';
+import '../features/workflows/presentation/pending_workflows_screen.dart';
 
 final _router = GoRouter(routes: [
   GoRoute(path: '/', builder: (context, state) => const DashboardScreen()),
@@ -27,6 +28,7 @@ final _router = GoRouter(routes: [
   GoRoute(path: '/scan', builder: (context, state) => const ChargerScanScreen()),
   GoRoute(path: '/backup', builder: (context, state) => const BackupScreen()),
   GoRoute(path: '/workshop/parts', builder: (context, state) => const WorkshopPartsScreen()),
+  GoRoute(path: '/workshop/pending', builder: (context, state) => const PendingWorkflowsScreen()),
   GoRoute(
     path: '/chargers/:id/workflow',
     builder: (context, state) => ChargerWorkflowScreen(
