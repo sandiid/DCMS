@@ -1,4 +1,17 @@
-# DCMS Project Map — M3.1 Workshop Workflows + Supabase Primary Inventory (2026-11-29)
+# DCMS Project Map — M3.2 Login-first Navigation & Dashboard + M3.1 Workflows (2026-11-29)
+
+## M3.2 — Login first, persistent navigation and professional dashboard
+
+- **Entry/Auth routing:** `lib/app/app.dart` now listens to Supabase Auth events and uses `dcmsRouteRedirect` in `lib/app/navigation_rules.dart`. No session → `/login`; existing session → `/`; missing/failed cloud config → `/setup`. Guest OTP invite activation `/cloud/activate` remains available. In the configured application there is **no silent SQLite fallback** for a guest.
+- **Persistent shell:** `lib/app/dcms_navigation_shell.dart` renders five fixed destinations (Dashboard, Charger, Scan, Spare Part, Akun) across authorized app screens. Nested charger routes select Charger, cloud/operator/migration routes select Akun. The core router uses one `ShellRoute` rather than duplicating bottom navigation.
+- **UI theme:** `lib/app/dcms_theme.dart` defines deep navy surfaces, electric-blue primary actions, teal/amber status and consistent Material 3 cards/buttons/inputs.
+- **Login:** `lib/features/auth/presentation/dcms_login_screen.dart` uses existing Supabase Auth email/password, invitation activation link and user-visible error handling. No public self-sign-up added.
+- **Account:** `lib/features/auth/presentation/dcms_account_screen.dart` resolves active workshop role from protected organization membership (not user metadata); links to Cloud operator admin, pending operations, legacy migration and backup; confirms logout.
+- **Dashboard:** `lib/features/dashboard/presentation/dashboard_screen.dart` renders Supabase Workshop charger count, active shortage count, summed required parts, distinct charger brands and proportional brand bars. It uses paginated RLS-scoped data with no hardcoded screenshot/test metrics. Quick actions open Scanner, inventory, new charger, Spare Parts and pending operations. Existing `chargerCountProvider` retained for create/import/migration invalidations.
+- **Charger inventory:** `lib/features/chargers/presentation/charger_list_screen.dart` upgraded with search, accessible cards, PDF label/Excel/scan controls and empty/error/retry states, reusing the same cloud-aware repository.
+- **Cache isolation:** Auth changes invalidate Riverpod charger count, search result, details, photos and audit providers to avoid stale cross-user screens; database RLS is still authoritative.
+- **Tests:** `test/navigation_dashboard_test.dart` checks unauthenticated redirects, OTP exception, nested tab mapping and KPI calculations.
+- **Documentation/QA:** `docs/m3.2-login-navigation-ui.md` includes full flow and Android acceptance checklist. This is a UI/navigation-only release, not a change to PostgreSQL, asset UUID or QR payloads.
 
 ## M3.1 — Full operational modules + resumable workflow writes
 
