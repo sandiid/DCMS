@@ -27,6 +27,14 @@ Flutter Android inventory system for industrial forklift battery chargers.
 - Builds without a valid cloud configuration remain in labeled **legacy SQLite mode**. A configured cloud failure never silently falls back to SQLite writes.
 - Online-only operational workflow: if offline, cloud writes do **not** proceed. Reliable offline outbox/synchronization is a future milestone.
 
+## M3.4 — Volt / Ampere Filter
+
+The **Charger → Data Charger** page now has precise numeric **Volt (V)** and **Ampere (A)** filters that work independently or together (AND), alongside existing text search. Decimal comma and dot inputs are accepted, and an explicit Reset Filter clears them. The charger cards display V/A ratings.
+
+Both XLSX Export and A4 Printing can use **Hasil Filter** to include only matching chargers, or **Semua Charger** for a full report. No new cloud write operations or database migrations.
+
+[Electrical filter behavior and Android QA](docs/m3.4-charger-electrical-filters.md).
+
 ## M3.3 — Charger Report (Excel and Print)
 
 From **Charger → Data Charger**, operators can export a read-only **Excel (.xlsx)** report or open Android **Cetak Laporan A4** with a print-ready PDF. Both actions reload current inventory via the appropriate data repository, honoring Supabase Auth/RLS and an optional search filter. XLSX includes asset codes, technical specs, owner, location, notes and update date; the A4 report uses a more compact 8-column layout.
