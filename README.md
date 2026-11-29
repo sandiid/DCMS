@@ -27,6 +27,12 @@ Flutter Android inventory system for industrial forklift battery chargers.
 - Builds without a valid cloud configuration remain in labeled **legacy SQLite mode**. A configured cloud failure never silently falls back to SQLite writes.
 - Online-only operational workflow: if offline, cloud writes do **not** proceed. Reliable offline outbox/synchronization is a future milestone.
 
+## M3.3 — Charger Report (Excel and Print)
+
+From **Charger → Data Charger**, operators can export a read-only **Excel (.xlsx)** report or open Android **Cetak Laporan A4** with a print-ready PDF. Both actions reload current inventory via the appropriate data repository, honoring Supabase Auth/RLS and an optional search filter. XLSX includes asset codes, technical specs, owner, location, notes and update date; the A4 report uses a more compact 8-column layout.
+
+[Export/print workflow, privacy notes and Android QA](docs/m3.3-charger-report-export.md).
+
 ## M3.2 — Login-first professional app UI
 
 The app now starts on **Supabase Login** when no session exists. After successful login or when a saved session is still active, users land on the Workshop Dashboard. All authorized screens share persistent bottom tabs: **Dashboard, Charger, Scan, Spare Part, Akun**.
