@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../chargers/data/charger_repository.dart';
+import '../../operators/data/operator_repository.dart';
 
 final chargerCountProvider = FutureProvider<int>(
   (ref) => ref.read(chargerRepositoryProvider).count(),
@@ -13,6 +14,12 @@ class DashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final count = ref.watch(chargerCountProvider);
+    final operators = ref.watch(operatorsProvider);
+    final selectedId = ref.watch(activeOperatorIdProvider);
+    final current = operators.valueOrNull
+        ?.where((operator) => operator.id == selectedId)
+        .toList();
+    final selected = current == null || current.isEmpty ? null : current.first;
     return Scaffold(
       appBar: AppBar(title: const Text('DCMS / Workshop')),
       body: ListView(
@@ -32,6 +39,30 @@ class DashboardScreen extends ConsumerWidget {
                     data: (value) => Text('$value', style: const TextStyle(fontSize: 36)),
                     loading: () => const CircularProgressIndicator(),
                     error: (error, stack) => Text('Gagal memuat: $error'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Operator aktif', style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  Text(
+                    selected == null
+                        ? 'Belum dipilih — pilih operator sebelum menambah atau mengubah data'
+                        : '${selected.name} (${selected.roleLabel})',
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: () => context.go('/operators'),
+                    icon: const Icon(Icons.badge_outlined),
+                    label: const Text('Pilih / Tambah Operator'),
                   ),
                 ],
               ),
