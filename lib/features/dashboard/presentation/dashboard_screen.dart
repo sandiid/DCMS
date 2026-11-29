@@ -76,12 +76,18 @@ class DashboardScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           OutlinedButton.icon(
+            onPressed: () => context.go('/cloud'),
+            icon: const Icon(Icons.cloud_outlined),
+            label: const Text('Supabase Cloud / Login'),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
             onPressed: () => context.go('/backup'),
             icon: const Icon(Icons.backup_outlined),
             label: const Text('Backup & Restore Lokal'),
           ),
           const SizedBox(height: 12),
-          const Text('Data tersimpan lokal di perangkat. Cloud belum aktif.'),
+          const Text('Inventaris aktif masih tersimpan di SQLite. Login cloud belum menyinkronkan data.'),
         ],
       ),
     );
