@@ -15,7 +15,7 @@ class DashboardScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final cloudMode = CloudRuntime.isReady;
+    final cloudMode = CloudRuntime.shouldUseCloud;
     final cloudUser = CloudRuntime.client?.auth.currentUser;
     final count = ref.watch(chargerCountProvider);
     final operators = ref.watch(operatorsProvider);
