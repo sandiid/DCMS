@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:uuid/uuid.dart';
 
 import '../../cloud/data/cloud_workshop_repository.dart';
+import 'workflow_outbox.dart';
 
 /// One immutable write intent. Retry must preserve its UUID and payload even
 /// if the original HTTP response was lost after PostgreSQL committed.
@@ -26,8 +27,35 @@ class WorkshopWorkflowRepository {
 
   Future<Map<String, dynamic>> execute(WorkflowOperation operation) async {
     const cloud = CloudWorkshopRepository();
-    final orgId = await cloud.organizationId();
-    final result = await cloud.client.functions.invoke(
+    final client = cloud.client;
+    final userId = client.auth.currentUser?.id;
+    if (userId == null) throw StateError('Login Supabase diperlukan.');
+    final outbox = WorkflowOutbox.instance;
+    String orgId;
+    try {
+      orgId = await cloud.organizationId();
+      await outbox.rememberMembership(userId, orgId);
+    } catch (_) {
+      final cached = await outbox.cachedOrganizationId(userId);
+      if (cached == null) {
+        throw StateError(
+          'Akses workshop belum pernah diverifikasi online di HP ini. '
+          'Sambungkan internet dan login dahulu.',
+        );
+      }
+      orgId = cached;
+      // Cached membership is only a hint for offline QUEUING. The server
+      // re-verifies current membership and role at actual replay time.
+    }
+    await outbox.stage(PendingWorkflowCommand(
+      id: operation.id,
+      actorId: userId,
+      organizationId: orgId,
+      action: operation.action,
+      fields: operation.fields,
+      createdAt: DateTime.now().toUtc().toIso8601String(),
+    ));
+    final result = await client.functions.invoke(
       'workshop-workflows',
       body: {
         'organization_id': orgId,
@@ -44,7 +72,34 @@ class WorkshopWorkflowRepository {
       throw StateError(data['error']?.toString() ??
           'Server DCMS menolak perubahan workflow.');
     }
+    await outbox.acknowledge(operation.id, userId);
     return data;
+  }
+
+  Future<List<PendingWorkflowCommand>> pendingOperations() async {
+    final userId = const CloudWorkshopRepository().client.auth.currentUser?.id;
+    if (userId == null) throw StateError('Login Supabase diperlukan.');
+    return WorkflowOutbox.instance.pendingFor(userId);
+  }
+
+  Future<Map<String, dynamic>> retryPending(PendingWorkflowCommand pending) async {
+    final userId = const CloudWorkshopRepository().client.auth.currentUser?.id;
+    if (userId == null || userId != pending.actorId) {
+      throw StateError('Perintah ini milik akun lain; tidak boleh dikirim.');
+    }
+    return execute(WorkflowOperation(
+      id: pending.id,
+      action: pending.action,
+      fields: pending.fields,
+    ));
+  }
+
+  Future<void> cancelPending(PendingWorkflowCommand pending) async {
+    final userId = const CloudWorkshopRepository().client.auth.currentUser?.id;
+    if (userId == null || userId != pending.actorId) {
+      throw StateError('Perintah ini milik akun lain.');
+    }
+    await WorkflowOutbox.instance.acknowledge(pending.id, userId);
   }
 
   Future<List<Map<String, dynamic>>> _list(String table, {
