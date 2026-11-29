@@ -53,7 +53,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const fields = body.fields;
     const action = body.action;
     if (typeof organizationId !== "string" || !UUID.test(organizationId) ||
-        !["create", "update", "add_owner", "add_location"].includes(action) ||
+        !["create", "update", "add_owner", "add_location", "add_photo"].includes(action) ||
         (action === "create" && (typeof operationId !== "string" || !UUID.test(operationId))) ||
         !fields || typeof fields !== "object" || Array.isArray(fields)) {
       return reply(400, { error: "Organisasi, operation_id, atau data charger tidak valid." });
@@ -70,13 +70,27 @@ Deno.serve(async (req: Request): Promise<Response> => {
     // The atomic database function independently checks the user's *current*
     // membership and that the target is the DCMS Workshop tenant. It alone
     // assigns the UUID, asset number, idempotency ledger and audit event.
-    const { data, error } = await admin.rpc("dcms_workshop_command", {
-      p_action: action,
-      p_org: organizationId,
-      p_actor: user.id,
-      p_payload: fields,
-      p_operation: action === "create" ? operationId : null,
-    });
+    const args = action === "add_photo"
+      ? {
+          p_actor: user.id,
+          p_org: organizationId,
+          p_charger: fields.charger_id,
+          p_photo: fields.photo_id,
+          p_path: fields.storage_path,
+          p_source: fields.source,
+          p_sha256: fields.sha256 ?? null,
+        }
+      : {
+          p_action: action,
+          p_org: organizationId,
+          p_actor: user.id,
+          p_payload: fields,
+          p_operation: action === "create" ? operationId : null,
+        };
+    const { data, error } = await admin.rpc(
+      action === "add_photo" ? "dcms_attach_charger_photo" : "dcms_workshop_command",
+      args,
+    );
     if (error) {
       if (error.code === "42501") {
         return reply(403, { error: "Tidak diizinkan mengubah organisasi tersebut." });
