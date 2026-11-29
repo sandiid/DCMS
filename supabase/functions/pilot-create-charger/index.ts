@@ -1,0 +1,102 @@
+import { createClient } from "npm:@supabase/supabase-js@2.57.0";
+
+const PROJECT_REF = "liokietykricwhdgohsd";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const HEADERS = {
+  "content-type": "application/json; charset=utf-8",
+  "access-control-allow-origin": "*",
+  "access-control-allow-headers": "authorization, apikey, content-type, x-client-info",
+  "access-control-allow-methods": "POST, OPTIONS",
+  "cache-control": "no-store",
+};
+
+function reply(status: number, data: Record<string, unknown>): Response {
+  return new Response(JSON.stringify(data), { status, headers: HEADERS });
+}
+
+Deno.serve(async (req: Request): Promise<Response> => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: HEADERS });
+  if (req.method !== "POST") return reply(405, { error: "Metode tidak didukung." });
+
+  const token = req.headers.get("authorization")?.match(/^Bearer\\s+([^\\s]+)$/i)?.[1];
+  if (!token || token.startsWith("sb_")) {
+    return reply(401, { error: "Login Supabase diperlukan." });
+  }
+
+  const url = Deno.env.get("SUPABASE_URL") ?? "";
+  try {
+    if (new URL(url).hostname !== `${PROJECT_REF}.supabase.co`) {
+      return reply(503, { error: "Konfigurasi proyek cloud tidak sesuai." });
+    }
+  } catch (_) {
+    return reply(503, { error: "Konfigurasi URL cloud tidak valid." });
+  }
+
+  const keys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+  const secretKey = keys.default || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (typeof secretKey !== "string" || secretKey.length === 0) {
+    return reply(503, { error: "Kredensial backend tidak tersedia." });
+  }
+  const admin = createClient(url, secretKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+
+  try {
+    const raw = await req.text();
+    if (raw.length > 8192) return reply(413, { error: "Payload terlalu besar." });
+    const body = JSON.parse(raw || "{}");
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return reply(400, { error: "Payload harus berupa objek JSON." });
+    }
+    const organizationId = body.organization_id;
+    const operationId = body.operation_id;
+    const fields = body.fields;
+    if (typeof organizationId !== "string" || !UUID.test(organizationId) ||
+        typeof operationId !== "string" || !UUID.test(operationId) ||
+        !fields || typeof fields !== "object" || Array.isArray(fields)) {
+      return reply(400, { error: "Organisasi, operation_id, atau data charger tidak valid." });
+    }
+
+    // Supabase verifies the user token. No actor ID, role, asset code or
+    // charger UUID is ever accepted from the request body.
+    const { data: identity, error: identityError } = await admin.auth.getUser(token);
+    const user = identity.user;
+    if (identityError || !user || !user.email_confirmed_at) {
+      return reply(401, { error: "Sesi atau email belum terverifikasi." });
+    }
+
+    // The atomic database function independently checks the user's *current*
+    // membership and that the target is the DCMS Pilot tenant. It alone
+    // assigns the UUID, asset number, idempotency ledger and audit event.
+    const { data, error } = await admin.rpc("dcms_register_charger_pilot", {
+      p_organization_id: organizationId,
+      p_actor_user_id: user.id,
+      p_operation_id: operationId,
+      p_fields: fields,
+    });
+    if (error) {
+      if (error.code === "42501") {
+        return reply(403, { error: "Tidak diizinkan mengubah organisasi tersebut." });
+      }
+      if (error.code === "23505" || error.code === "23514") {
+        return reply(409, { error: "Operation ID dipakai untuk request berbeda atau terjadi konflik." });
+      }
+      if (["22023", "22P02", "22003"].includes(error.code)) {
+        return reply(400, { error: "Data charger tidak valid: periksa spesifikasi." });
+      }
+      return reply(500, { error: "Registrasi cloud gagal. Gunakan operation ID yang sama untuk mencoba lagi." });
+    }
+    if (!data || typeof data !== "object" ||
+        typeof data.id !== "string" || typeof data.asset_code !== "string") {
+      return reply(500, { error: "Respons registrasi tidak valid." });
+    }
+    return reply(200, {
+      id: data.id,
+      asset_code: data.asset_code,
+      row_version: data.row_version,
+      replayed: data.replayed === true,
+    });
+  } catch (_) {
+    return reply(400, { error: "Permintaan JSON tidak dapat diproses." });
+  }
+});
