@@ -1,4 +1,4 @@
-# DCMS Project Map — M2.1 Flutter Supabase Auth + M1.8 SQLite
+# DCMS Project Map — M2.2 Cloud Operator Management + M1.8 SQLite
 
 ## Status
 Source through M1.8 committed; Android build and on-device migration/backup tests still pending. GitHub CI should be checked after final commits.
@@ -84,9 +84,24 @@ No changes to pubspec dependencies in M1.8; the project uses Dart SDK >=3.6, flu
 - `test/cloud_config_test.dart`: build key/project guard and cloud row mapping.
 - `docs/m2.1-flutter-supabase-auth.md`: setup, admin bootstrap prerequisites, Android release Internet permission and acceptance tests.
 
-Data separation: existing charger operations, PDFs/labels, photos, scanner and backup remain on SQLite v4. The cloud screen is **read-only** and the Supabase project contains no migrated charger rows and no user memberships until a privileged administrator provisions verified Auth users and `organization_members`.
+Data separation: existing charger operations, PDFs/labels, photos, scanner and backup remain on SQLite v4. The cloud charger screen is **read-only**. Supabase holds one verified Admin membership and an empty charger catalog; no charger rows have been migrated.
 
 Security boundary: the Supabase publishable key may be included in a mobile app; SQL privileges and organization-scoped RLS control reads. No service keys or elevated credentials are in the client. Local operator role metadata is not Supabase Auth identity. No live cloud writes/asset number allocation until server-side authorization and sync are built and tested.
+
+## M2.2 — Admin Operator Management (2026-11-29)
+
+- `supabase/functions/manage-operators/index.ts`: deployed JWT-verified Supabase Edge Function; service credentials only in server environment. Auth.getUser(jwt) validates actual caller, then server checks active `organization_members.role=admin` for each action and requested organization.
+- API supports `list` (up to 100 members and Auth email), `invite` (new email via `auth.admin.inviteUserByEmail` or attach an already-existing Auth identity), `set_role` and `set_active`. Admin cannot modify own role/status through this route. New invitations are technician/supervisor only; admin elevation is an explicit later role change.
+- Remote PostgreSQL migrations: `dcms_operator_membership_guard_and_audit`, `dcms_atomic_operator_membership_audit_trigger`, `dcms_explicit_operator_audit_client_deny`. Add `organization_members.updated_by` to record authenticated actor; an atomic audit trigger logs invitation/role/activation changes to private RLS-protected `operator_membership_audit`. A database guard prevents removal of the last active Admin; test succeeded.
+- `lib/features/cloud/data/cloud_operator_admin_repository.dart`: client DTO + Edge Function invocation (no service key).
+- `lib/features/cloud/presentation/cloud_operators_screen.dart`: Admin-only roster, invitation form, role and status change confirmations.
+- `lib/features/cloud/presentation/cloud_invite_activation_screen.dart`: recipient enters email + invite OTP (`OtpType.invite`) + personal password; no deep links needed if Invite template contains `{{ .Token }}`.
+- `lib/app/app.dart`: `/cloud/activate` and `/cloud/operators/:organizationId` routes.
+- `lib/features/cloud/presentation/cloud_screen.dart`: Admin operator management entrypoint after selecting a membership; "Punya kode undangan operator?" entry before login.
+- `test/cloud_operator_models_test.dart`: DTO mapping tests.
+- `docs/m2.2-operator-management.md`: setup, limitations, server security and test matrix.
+- SMTP WARNING: Supabase default SMTP only allows pre-authorized Supabase organization-team recipient addresses. Before real employee invitation, an approved custom SMTP and Invite user email template containing `{{ .Token }}` MUST be configured in Supabase Auth settings. This has not been configured or tested, and **no invitations were sent during development**.
+- Cloud charger CRUD and SQLite offline sync remain untouched. Local operator selector is untrusted metadata and cannot grant cloud role.
 
 ## Remaining work
 Authenticated operator access and enforceable permissions; strong audit; import/print/restore acceptance testing; Android backup policy; real-device deployment decision.
