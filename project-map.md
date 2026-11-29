@@ -36,6 +36,25 @@ No cloud backend or new SQLite tables.
 - Device-to-device QR lookup requires matching local charger record; there is no sync.
 - Company approval is still required before handling actual company/customer data.
 
+## New M1.7 — Excel charger import
+
+- `lib/features/import/data/xlsx_import_parser.dart`: guarded local .xlsx sheet parser (3 MB, <=500 data rows, <=30 columns), first-row header convention, never evaluates spreadsheet formulas.
+- `lib/features/import/domain/charger_import_review.dart`: auto/manual column mapping, row validation, status SIAP/DUPLIKAT/INVALID, duplicate fingerprints against SQLite plus within workbook.
+- `lib/features/import/data/charger_import_repository.dart`: single SQLite transaction for selected valid rows, duplicate recheck, generated UUID/asset codes and `excel_imported` audit events.
+- `lib/features/import/presentation/charger_import_screen.dart`: Android local file picker, sheet and column selection, reviewed row checkboxes, explicit batch import confirmation.
+- `lib/app/app.dart`: `/chargers/import` route registered before dynamic charger detail `/chargers/:id`.
+- `lib/features/chargers/presentation/charger_list_screen.dart`: import toolbar button.
+- `test/charger_import_review_test.dart`: column mapping, duplicate fingerprinting and invalid row checks.
+- `docs/m1.7-excel-import.md`: source format, limitations, import and acceptance test plan.
+- `.github/workflows/flutter-checks.yml`: Flutter analyzer and test CI workflow on push/PR; execution results not verified.
+
+### Data flow and compatibility
+
+Android local document picker -> XLSX bytes -> excel_community parser -> sheet + selected mapping -> pure preview validator -> checked rows -> ChargerImportRepository -> SQLite v3. No new DB schema or backend.
+M1.7 uses `excel_community: ^1.2.0` to coexist with existing `archive: ^4.7.1`. Dart SDK floor is now 3.6 (previously 3.4).
+Import does not carry original Excel asset IDs, owner references, locations, or photos. DCMS allocates CHG codes and leaves owner/location unset for manual selection.
+A no-serial row may not have a sufficiently reliable fingerprint; potential duplicate handling is conservative but cannot identify physical units perfectly.
+
 ## Remaining M1
 
 Excel import with preview/dedup; operator roles/audit attribution; verify backup/restore; native Android backup policy, printing/scanning and migration tests.
