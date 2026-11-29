@@ -206,6 +206,12 @@ class _CloudScreenState extends State<CloudScreen> {
                   icon: const Icon(Icons.login),
                   label: const Text('Masuk ke Supabase'),
                 ),
+                const SizedBox(height: 10),
+                TextButton.icon(
+                  onPressed: busy ? null : () => context.go('/cloud/activate'),
+                  icon: const Icon(Icons.mark_email_read_outlined),
+                  label: const Text('Punya kode undangan operator?'),
+                ),
               ],
             ),
           ),
@@ -271,7 +277,14 @@ class _CloudScreenState extends State<CloudScreen> {
                   ),
                 );
               }
-              return DropdownButtonFormField<String>(
+              final adminForSelectedOrganization = members.any(
+                (member) => member.organizationId == selectedOrganizationId &&
+                    member.role == 'admin',
+              );
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DropdownButtonFormField<String>(
                 key: ValueKey(selectedOrganizationId),
                 value: selectedOrganizationId,
                 isExpanded: true,
@@ -291,6 +304,20 @@ class _CloudScreenState extends State<CloudScreen> {
                     ),
                 ],
                 onChanged: busy ? null : selectOrganization,
+                  ),
+                  if (adminForSelectedOrganization) ...[
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      onPressed: busy
+                          ? null
+                          : () => context.push(
+                                '/cloud/operators/$selectedOrganizationId',
+                              ),
+                      icon: const Icon(Icons.admin_panel_settings_outlined),
+                      label: const Text('Kelola Operator Cloud'),
+                    ),
+                  ],
+                ],
               );
             },
           ),
