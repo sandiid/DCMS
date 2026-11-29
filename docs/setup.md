@@ -2,7 +2,7 @@
 
 ## Prerequisites
 - Flutter SDK and Android SDK / Android Studio
-- Dart compatible with project pubspec (Dart 3.4+, package resolution may require newer Flutter)
+- Dart SDK 3.6+ per project pubspec; update Flutter SDK as needed
 - Android compileSdk >= 34 for mobile_scanner 6.0.x
 
 ## First-time setup
@@ -11,7 +11,7 @@ git clone https://github.com/sandiid/DCMS.git
 cd DCMS
 flutter create --platforms=android .
 flutter pub get
-flutter analyze
+flutter analyze --no-fatal-infos
 flutter test
 flutter run
 ```
@@ -21,7 +21,8 @@ If you already cloned:
 cd DCMS
 git pull origin main
 flutter pub get
-flutter analyze
+flutter analyze --no-fatal-infos
+flutter test
 flutter run
 ```
 Generate Android platform files only if missing. Review generated files before replacing any local customization.
@@ -35,6 +36,7 @@ Generate Android platform files only if missing. Review generated files before r
 - Local ZIP backup and restore from Android document picker; contains database rows and photos
 - Multi-charger QR label selection; preview, save PDF and print 18 labels per A4 sheet
 - XLSX charger import: choose worksheet, map columns, preview duplicate/invalid rows and confirm atomic batch
+- Local operator selection and attributed charger audit history (not authenticated access control)
 
 ## Critical Android data privacy
 Before entering real company/customer data, obtain company permission and review the generated Android manifest:
@@ -43,6 +45,9 @@ Before entering real company/customer data, obtain company permission and review
 - Photos live in private application documents and may be deleted on uninstall or clearing app data.
 - Database + photo ZIP backup/restore source has been implemented but **has not passed device restoration testing**. Do not treat this version as safe for real records yet.
 - Never commit real charger/customer photos, local SQLite DB or backups to this public repository.
+
+## M1.8 Operators and Audit Trail
+See [m1.8-operators-audit.md](m1.8-operators-audit.md). Create/select a local operator on Dashboard before recording charger mutations. Existing SQLite v3 data migrates to v4 without uninstalling. Role labels are not secure permissions.
 
 ## M1.7 Excel import
 See [m1.7-excel-import.md](m1.7-excel-import.md). This module requires Dart SDK 3.6+ and uses an archive-4-compatible Excel parser. Run `flutter --version` to check your installed SDK. Use synthetic spreadsheets only until restore and import validation are complete.
@@ -58,4 +63,4 @@ See [m1.3-test-plan.md](m1.3-test-plan.md) for detailed smoke tests.
 
 ## Known limitations
 Build/analyze and physical Android tests have not been performed by assistant.
-The project is single-device local-first; no cloud, multi-user authentication or QR label export yet. Backup/restore must be verified via a full on-device round-trip before operational use.
+The project is single-device local-first; no cloud or authenticated multi-user permission enforcement yet. Backup/restore must be verified via a full on-device round-trip before operational use.
