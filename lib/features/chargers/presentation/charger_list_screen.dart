@@ -21,6 +21,11 @@ class ChargerListScreen extends ConsumerWidget {
         leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.go('/')),
         actions: [
           IconButton(
+            tooltip: 'Import Charger dari Excel',
+            icon: const Icon(Icons.upload_file_outlined),
+            onPressed: () => context.go('/chargers/import'),
+          ),
+          IconButton(
             tooltip: 'Cetak Label QR Charger (banyak sekaligus)',
             icon: const Icon(Icons.print_outlined),
             onPressed: () => context.go('/chargers/labels'),
