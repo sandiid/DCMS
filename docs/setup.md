@@ -1,5 +1,22 @@
 # DCMS Android development setup
 
+## Current setup — Supabase-primary M2.4
+
+DCMS main inventory now operates on Supabase for builds with a valid DCMS publishable key. Earlier M1/M2.1 local-only instructions further below are **historical** and should not be used for new production registrations.
+
+```powershell
+cd D:\MyProject\DCMS
+git pull origin main
+flutter pub get
+flutter analyze --no-fatal-infos
+flutter test
+flutter run --dart-define-from-file=dcms.local.json
+```
+
+Copy `cloud-config.example.json` to `dcms.local.json`, then insert the project's **publishable** key. Never put `sb_secret_` or `service_role` credentials into the app. Supabase login, active Workshop organization membership and internet access are required for cloud CRUD.
+
+If this Android phone contains historical SQLite charger records, **do not uninstall or wipe it**. Run `Dashboard → Migrasikan Database Lokal Lama` and complete ZIP backup, snapshot/photo transfer and verification before treating the cutover as complete. The backup ZIP is unencrypted and is **not a backup of cloud data**. See [M2.4 cutover instructions](m2.4-supabase-cutover.md). The application currently has no automatic offline-sync queue.
+
 ## Prerequisites
 - Flutter SDK and Android SDK / Android Studio
 - Dart SDK 3.6+ per project pubspec; update Flutter SDK as needed
