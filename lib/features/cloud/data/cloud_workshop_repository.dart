@@ -109,12 +109,9 @@ class CloudWorkshopRepository {
   }
 
   Future<int> count() async {
-    final orgId = await organizationId();
-    final rows = await client
-        .from('chargers')
-        .select('id')
-        .eq('organization_id', orgId);
-    return rows.length;
+    // Reuse paginated list so the standard Supabase 1000-row cap
+    // never silently undercounts a growing workshop.
+    return (await list()).length;
   }
 
   Future<List<Map<String, dynamic>>> catalogs(String kind) async {
