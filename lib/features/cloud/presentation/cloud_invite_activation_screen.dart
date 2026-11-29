@@ -77,7 +77,7 @@ class _CloudInviteActivationScreenState extends State<CloudInviteActivationScree
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('Akun berhasil diaktifkan. Login cloud siap digunakan.'),
       ));
-      context.go('/cloud');
+      context.go('/');
     } catch (e) {
       if (!mounted) return;
       setState(() => errorMessage = 'Aktivasi gagal: $e');
