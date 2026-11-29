@@ -87,7 +87,7 @@ class _ChargerCreateScreenState extends ConsumerState<ChargerCreateScreen> {
   }
 
   Future<void> addCatalogOption({required bool isOwner}) async {
-    final input = TextEditingController();
+    var enteredName = '';
     final dialogForm = GlobalKey<FormState>();
     var type = isOwner ? 'company' : 'workshop';
 
@@ -103,8 +103,8 @@ class _ChargerCreateScreenState extends ConsumerState<ChargerCreateScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   TextFormField(
-                    controller: input,
                     autofocus: true,
+                    onChanged: (value) => enteredName = value,
                     maxLength: 100,
                     decoration: InputDecoration(
                       labelText: isOwner ? 'Nama pemilik' : 'Nama lokasi',
@@ -142,7 +142,7 @@ class _ChargerCreateScreenState extends ConsumerState<ChargerCreateScreen> {
               FilledButton(
                 onPressed: () {
                   if (!dialogForm.currentState!.validate()) return;
-                  Navigator.pop(dialogContext, (name: input.text.trim(), type: type));
+                  Navigator.pop(dialogContext, (name: enteredName.trim(), type: type));
                 },
                 child: const Text('Simpan'),
               ),
@@ -172,9 +172,6 @@ class _ChargerCreateScreenState extends ConsumerState<ChargerCreateScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Gagal menambahkan data: $error')),
       );
-    } finally {
-      // Dispose after route completion; Flutter's dialog no longer owns the field.
-      input.dispose();
     }
   }
 
