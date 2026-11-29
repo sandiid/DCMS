@@ -31,18 +31,22 @@ Generate Android platform files only if missing. Review generated files before r
 - Charger details and edit (asset UUID/asset code immutable)
 - QR display and offline camera scan
 - Multiple locally stored charger photos from camera/gallery
+- Local ZIP backup and restore from Android document picker; contains database rows and photos
 
 ## Critical Android data privacy
 Before entering real company/customer data, obtain company permission and review the generated Android manifest:
 - Inside the `<application>` element of `android/app/src/main/AndroidManifest.xml`, set `android:allowBackup="false"`.
 - For Android 12 and above also review data extraction rules and device-transfer settings; Android's default OS backup policies are not necessarily equivalent to app-level "local-only" intent.
 - Photos live in private application documents and may be deleted on uninstall or clearing app data.
-- Reliable database + photo directory backup/restore has **not yet been implemented**. Do not treat this version as safe for real records.
+- Database + photo ZIP backup/restore source has been implemented but **has not passed device restoration testing**. Do not treat this version as safe for real records yet.
 - Never commit real charger/customer photos, local SQLite DB or backups to this public repository.
+
+## M1.5 Backup & Restore
+See [m1.5-backup-restore.md](m1.5-backup-restore.md) for archive details and restoration tests. ZIP backups are unencrypted; store them only where company policy allows.
 
 ## M1.3 test plan
 See [m1.3-test-plan.md](m1.3-test-plan.md) for detailed smoke tests.
 
 ## Known limitations
 Build/analyze and physical Android tests have not been performed by assistant.
-The project is single-device local-first; no cloud, multi-user authentication, owner/location selector, QR label export, or reliable backup/restore yet.
+The project is single-device local-first; no cloud, multi-user authentication or QR label export yet. Backup/restore must be verified via a full on-device round-trip before operational use.
