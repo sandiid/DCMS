@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../data/charger_repository.dart';
+import '../data/asset_catalog_repository.dart';
 import 'charger_detail_screen.dart';
 import 'charger_list_screen.dart';
 import '../../dashboard/presentation/dashboard_screen.dart';
@@ -25,6 +26,10 @@ class _ChargerCreateScreenState extends ConsumerState<ChargerCreateScreen> {
   final current = TextEditingController();
   final notes = TextEditingController();
   String chargerType = 'unknown';
+  String? ownerId;
+  String? locationId;
+  List<AssetCatalogOption> owners = [];
+  List<AssetCatalogOption> locations = [];
   bool saving = false;
   bool loading = false;
   String? loadError;
@@ -32,34 +37,144 @@ class _ChargerCreateScreenState extends ConsumerState<ChargerCreateScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.chargerId != null) {
-      loading = true;
-      loadCharger();
-    }
+    loading = true;
+    loadInitial();
   }
 
-  Future<void> loadCharger() async {
+  Future<void> loadInitial() async {
     try {
-      final row = await ref.read(chargerRepositoryProvider).getById(widget.chargerId!);
+      final catalog = ref.read(assetCatalogRepositoryProvider);
+      final loadedOwners = await catalog.owners();
+      final loadedLocations = await catalog.locations();
+      final id = widget.chargerId;
+      final row = id == null
+          ? null
+          : await ref.read(chargerRepositoryProvider).getById(id);
       if (!mounted) return;
-      if (row == null) {
-        setState(() { loadError = 'Charger tidak ditemukan'; loading = false; });
+      if (id != null && row == null) {
+        setState(() {
+          loadError = 'Charger tidak ditemukan';
+          loading = false;
+        });
         return;
       }
-      brand.text = row['brand'] as String? ?? '';
-      model.text = row['model'] as String? ?? '';
-      serial.text = row['serial_number'] as String? ?? '';
-      voltage.text = row['voltage']?.toString() ?? '';
-      current.text = row['current']?.toString() ?? '';
-      notes.text = row['notes'] as String? ?? '';
+      if (row != null) {
+        brand.text = row['brand'] as String? ?? '';
+        model.text = row['model'] as String? ?? '';
+        serial.text = row['serial_number'] as String? ?? '';
+        voltage.text = row['voltage']?.toString() ?? '';
+        current.text = row['current']?.toString() ?? '';
+        notes.text = row['notes'] as String? ?? '';
+      }
       setState(() {
-        chargerType = row['charger_type'] as String? ?? 'unknown';
-        if (!['unknown', 'transformer', 'hf'].contains(chargerType)) chargerType = 'unknown';
+        owners = loadedOwners;
+        locations = loadedLocations;
+        ownerId = row?['owner_id'] as String?;
+        locationId = row?['location_id'] as String?;
+        chargerType = row?['charger_type'] as String? ?? 'unknown';
+        if (!['unknown', 'transformer', 'hf'].contains(chargerType)) {
+          chargerType = 'unknown';
+        }
         loading = false;
       });
     } catch (error) {
       if (!mounted) return;
-      setState(() { loadError = error.toString(); loading = false; });
+      setState(() {
+        loadError = error.toString();
+        loading = false;
+      });
+    }
+  }
+
+  Future<void> addCatalogOption({required bool isOwner}) async {
+    final input = TextEditingController();
+    final dialogForm = GlobalKey<FormState>();
+    var type = isOwner ? 'company' : 'workshop';
+
+    try {
+      final selection = await showDialog<({String name, String type})>(
+        context: context,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            title: Text(isOwner ? 'Tambah Pemilik' : 'Tambah Lokasi'),
+            content: Form(
+              key: dialogForm,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: input,
+                    autofocus: true,
+                    maxLength: 100,
+                    decoration: InputDecoration(
+                      labelText: isOwner ? 'Nama pemilik' : 'Nama lokasi',
+                    ),
+                    validator: (value) =>
+                        value == null || value.trim().isEmpty ? 'Nama wajib diisi' : null,
+                  ),
+                  DropdownButtonFormField<String>(
+                    value: type,
+                    isExpanded: true,
+                    decoration: const InputDecoration(labelText: 'Kategori'),
+                    items: isOwner
+                        ? const [
+                            DropdownMenuItem(value: 'company', child: Text('Perusahaan')),
+                            DropdownMenuItem(value: 'customer', child: Text('Pelanggan')),
+                          ]
+                        : const [
+                            DropdownMenuItem(value: 'workshop', child: Text('Workshop')),
+                            DropdownMenuItem(value: 'customer_site', child: Text('Lokasi pelanggan')),
+                            DropdownMenuItem(value: 'internal', child: Text('Area internal')),
+                            DropdownMenuItem(value: 'other', child: Text('Lainnya')),
+                          ],
+                    onChanged: (value) {
+                      if (value != null) setDialogState(() => type = value);
+                    },
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: const Text('Batal'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  if (!dialogForm.currentState!.validate()) return;
+                  Navigator.pop(dialogContext, (name: input.text.trim(), type: type));
+                },
+                child: const Text('Simpan'),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (selection == null || !mounted) return;
+      final catalog = ref.read(assetCatalogRepositoryProvider);
+      final saved = isOwner
+          ? await catalog.addOwner(name: selection.name, type: selection.type)
+          : await catalog.addLocation(name: selection.name, type: selection.type);
+      if (!mounted) return;
+      setState(() {
+        if (isOwner) {
+          if (!owners.any((item) => item.id == saved.id)) owners.add(saved);
+          owners.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+          ownerId = saved.id;
+        } else {
+          if (!locations.any((item) => item.id == saved.id)) locations.add(saved);
+          locations.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+          locationId = saved.id;
+        }
+      });
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal menambahkan data: $error')),
+      );
+    } finally {
+      // Dispose after route completion; Flutter's dialog no longer owns the field.
+      input.dispose();
     }
   }
 
@@ -119,6 +234,63 @@ class _ChargerCreateScreenState extends ConsumerState<ChargerCreateScreen> {
                         ],
                         onChanged: (v) => setState(() => chargerType = v ?? 'unknown'),
                       ),
+                      const SizedBox(height: 20),
+                      Text('Kepemilikan & Lokasi', style: Theme.of(context).textTheme.titleMedium),
+                      const SizedBox(height: 8),
+                      DropdownButtonFormField<String>(
+                        key: ValueKey('owner-$ownerId-${owners.length}'),
+                        value: ownerId ?? '',
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Pemilik charger'),
+                        items: [
+                          const DropdownMenuItem(value: '', child: Text('Belum ditentukan')),
+                          for (final owner in owners)
+                            DropdownMenuItem(
+                              value: owner.id,
+                              child: Text(
+                                '${owner.name} (${owner.type == 'company' ? 'Perusahaan' : 'Pelanggan'})',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: (value) => setState(
+                          () => ownerId = value == null || value.isEmpty ? null : value,
+                        ),
+                      ),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          onPressed: () => addCatalogOption(isOwner: true),
+                          icon: const Icon(Icons.add),
+                          label: const Text('Tambah Pemilik'),
+                        ),
+                      ),
+                      DropdownButtonFormField<String>(
+                        key: ValueKey('location-$locationId-${locations.length}'),
+                        value: locationId ?? '',
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Lokasi charger'),
+                        items: [
+                          const DropdownMenuItem(value: '', child: Text('Belum ditentukan')),
+                          for (final location in locations)
+                            DropdownMenuItem(
+                              value: location.id,
+                              child: Text(location.name, overflow: TextOverflow.ellipsis),
+                            ),
+                        ],
+                        onChanged: (value) => setState(
+                          () => locationId = value == null || value.isEmpty ? null : value,
+                        ),
+                      ),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          onPressed: () => addCatalogOption(isOwner: false),
+                          icon: const Icon(Icons.add_location_alt_outlined),
+                          label: const Text('Tambah Lokasi'),
+                        ),
+                      ),
+                      const Divider(height: 24),
                       TextFormField(
                         controller: voltage,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -166,6 +338,8 @@ class _ChargerCreateScreenState extends ConsumerState<ChargerCreateScreen> {
           serialNumber: serial.text.trim(), chargerType: chargerType,
           voltage: parseOptional(voltage.text), current: parseOptional(current.text),
           notes: notes.text.trim(),
+          ownerId: ownerId,
+          locationId: locationId,
         );
         ref.invalidate(chargerListProvider);
         ref.invalidate(chargerCountProvider);
@@ -178,6 +352,8 @@ class _ChargerCreateScreenState extends ConsumerState<ChargerCreateScreen> {
           serialNumber: serial.text.trim(), chargerType: chargerType,
           voltage: parseOptional(voltage.text), current: parseOptional(current.text),
           notes: notes.text.trim(),
+          ownerId: ownerId,
+          locationId: locationId,
         );
         ref.invalidate(chargerListProvider);
         ref.invalidate(chargerDetailProvider(id));
