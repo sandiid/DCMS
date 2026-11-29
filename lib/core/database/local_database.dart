@@ -11,7 +11,7 @@ class LocalDatabase {
     final dbPath = join(await getDatabasesPath(), 'dcms.db');
     _database = await openDatabase(
       dbPath,
-      version: 3,
+      version: 4,
       onConfigure: (db) async => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: (db, version) async {
         await db.execute('CREATE TABLE owners (id TEXT PRIMARY KEY, name TEXT NOT NULL, owner_type TEXT NOT NULL)');
@@ -57,6 +57,18 @@ class LocalDatabase {
           )
         ''');
         await db.execute('CREATE INDEX idx_charger_photos_charger ON charger_photos(charger_id)');
+        await db.execute('''
+          CREATE TABLE local_operators (
+            id TEXT PRIMARY KEY,
+            display_name TEXT NOT NULL,
+            role TEXT NOT NULL CHECK(role IN ('technician', 'supervisor', 'admin')),
+            is_active INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL
+          )
+        ''');
+        await db.execute(
+          'CREATE INDEX idx_charger_events_history ON charger_events(charger_id, occurred_at DESC)',
+        );
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
@@ -85,6 +97,20 @@ class LocalDatabase {
             )
           ''');
           await db.execute('CREATE INDEX idx_charger_photos_charger ON charger_photos(charger_id)');
+        }
+        if (oldVersion < 4) {
+          await db.execute('''
+            CREATE TABLE local_operators (
+              id TEXT PRIMARY KEY,
+              display_name TEXT NOT NULL,
+              role TEXT NOT NULL CHECK(role IN ('technician', 'supervisor', 'admin')),
+              is_active INTEGER NOT NULL DEFAULT 1,
+              created_at TEXT NOT NULL
+            )
+          ''');
+          await db.execute(
+            'CREATE INDEX idx_charger_events_history ON charger_events(charger_id, occurred_at DESC)',
+          );
         }
       },
     );
