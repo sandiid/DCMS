@@ -1,4 +1,4 @@
-import 'package:excel/excel.dart';
+import 'package:excel_community/excel_community.dart';
 
 /// The importer only accepts XLSX worksheets with a header in the first row.
 /// It never evaluates spreadsheet formulas, macros, or external data links.
