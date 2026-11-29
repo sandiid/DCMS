@@ -103,6 +103,12 @@ Security boundary: the Supabase publishable key may be included in a mobile app;
 - SMTP WARNING: Supabase default SMTP only allows pre-authorized Supabase organization-team recipient addresses. Before real employee invitation, an approved custom SMTP and Invite user email template containing `{{ .Token }}` MUST be configured in Supabase Auth settings. This has not been configured or tested, and **no invitations were sent during development**.
 - Cloud charger CRUD and SQLite offline sync remain untouched. Local operator selector is untrusted metadata and cannot grant cloud role.
 
+## M2.3 — Charger Cloud Write & Migration Readiness (design only, 2026-11-29)
+
+- `docs/m2.3-charger-cloud-migration-plan.md` maps SQLite v4 tables to cloud schema and defines server-verified role checks, immutable UUID + asset codes, transactional per-org asset sequencing, idempotent operations, optimistic version conflicts, secure photo flows, data integrity checks and offline outbox requirements.
+- **Planning only:** No charger write permission or cloud sync has been enabled. Current Supabase `chargers` still contains 0 rows, and the existing Flutter SQLite repository remains the only charger write path.
+- Critical migration gate: validate M1.5 local ZIP restoration and QR compatibility before importing operational data. Operator SMTP setup and on-device Auth test remain pending.
+
 ## Remaining work
 Authenticated operator access and enforceable permissions; strong audit; import/print/restore acceptance testing; Android backup policy; real-device deployment decision.
 
