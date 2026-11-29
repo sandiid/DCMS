@@ -22,11 +22,6 @@ jobs:
           cache: true
       - name: Install dependencies
         run: flutter pub get
-      - name: Capture resolved dependency lockfile
-        run: |
-          echo DCMS_LOCK_BEGIN
-          cat pubspec.lock
-          echo DCMS_LOCK_END
       - name: Dart/Flutter analysis
         run: flutter analyze --no-fatal-infos
       - name: Run unit tests
