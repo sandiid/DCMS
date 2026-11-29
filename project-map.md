@@ -1,34 +1,38 @@
 # DCMS Project Map
 
-## Current implementation — M1.3 (source committed; build not yet verified)
-- `lib/main.dart`: Riverpod ProviderScope bootstrap.
-- `lib/app/app.dart`: dark theme and routes `/`, `/chargers`, `/chargers/new`, `/chargers/:id`, `/chargers/:id/edit`, `/scan`.
-- `lib/core/database/local_database.dart`: SQLite schema v3; owners, locations, chargers, asset_counters, charger_events, charger_photos; migrations v1→v2→v3.
-- `lib/features/chargers/data/charger_repository.dart`: list/search/count/create/read/update, immutable IDs, audit events.
-- `lib/features/chargers/data/charger_photo_repository.dart`: app-private photo file persistence and SQLite photo metadata.
-- `lib/features/chargers/presentation/charger_list_screen.dart`: inventory, search, detail links and QR scan entry.
-- `lib/features/chargers/presentation/charger_create_screen.dart`: registration and edit form; existing UUID/asset_code kept unchanged.
-- `lib/features/chargers/presentation/charger_detail_screen.dart`: specs, on-screen QR, camera/gallery upload and photo gallery.
-- `lib/features/chargers/presentation/charger_scan_screen.dart`: camera QR scanning with offline asset UUID lookup.
-- `lib/features/dashboard/presentation/dashboard_screen.dart`: local charger count and navigation.
-- `docs/m1.3-test-plan.md`: test procedure, data security, photo backup gaps and QR format.
+## Current implementation — M1.4 (source committed; device validation pending)
+- `lib/main.dart`: Flutter + Riverpod ProviderScope.
+- `lib/app/app.dart`: dark theme, inventory, create, detail, edit and QR scan routes.
+- `lib/core/database/local_database.dart`: SQLite schema **v3** with owners, locations, chargers, charger_events, charger_photos and asset counter; v1→v2→v3 migrations. No v4 required for M1.4.
+- `lib/features/chargers/data/charger_repository.dart`: list/search by asset/brand/model/serial/owner/location, count, create, detail JOIN with lookup names, update and audit events (`updated`, `ownership_changed`, `location_changed`). Keeps UUID and asset code immutable.
+- `lib/features/chargers/data/asset_catalog_repository.dart`: owner/location list and create/reuse by normalized case-insensitive name plus category, UUID catalog IDs.
+- `lib/features/chargers/data/charger_photo_repository.dart`: app-private photo storage + SQLite metadata.
+- `lib/features/chargers/presentation/charger_list_screen.dart`: searchable inventory; owner/location summary; QR scanner entry.
+- `lib/features/chargers/presentation/charger_create_screen.dart`: creation and editing; owner/location selectors and add-dialogs.
+- `lib/features/chargers/presentation/charger_detail_screen.dart`: specs, owner/location names and categories, QR, gallery, camera/gallery upload.
+- `lib/features/chargers/presentation/charger_scan_screen.dart`: local QR UUID lookup.
+- `lib/features/dashboard/presentation/dashboard_screen.dart`: charger count.
+- `docs/m1.3-test-plan.md`, `docs/m1.4-test-plan.md`: device checks and caveats.
 
-## Dependency and data flow
-Flutter UI -> Riverpod providers -> ChargerRepository / ChargerPhotoRepository -> LocalDatabase -> SQLite.
-ChargerPhotoRepository -> image_picker -> app documents/charger_photos -> SQLite relative path metadata.
-QrImageView -> `dcms:charger:<uuid>` -> MobileScanner -> ChargerRepository.getById -> detail route.
-go_router controls navigation; uuid generates stable charger/photo IDs.
+## Data flow
+Flutter UI -> Riverpod -> ChargerRepository / AssetCatalogRepository / ChargerPhotoRepository -> LocalDatabase -> SQLite.
+`owners.id` and `locations.id` are optional foreign keys from `chargers` (enforced by SQLite).
+Owner/location are separate from operational status and work orders.
+Image picker -> app-private documents folder; QR widget -> `dcms:charger:<uuid>` -> scanner -> charger detail.
 
 ## M1 remaining
-Ownership/location selections, QR label export/printing, photo backup/restore, Excel import preview/dedup, operator attribution, offline security hardening, integration tests and build verification.
+- Printable/exportable QR asset labels.
+- Reliable backup/restore of SQLite **and** photo files before using operational data.
+- Excel import with mapping/preview/deduplication.
+- Operator attribution/roles, security and Android system-backup policy.
+- QA: Flutter analyze, Android tests, data persistence tests, migration and recovery tests.
 
-## Constraints and known risks
-- No Flutter SDK build/analyze/device test performed by assistant; Android platform folders may need generating.
-- Camera/QR plugin uses native Android capabilities; mobile_scanner 6.0.x needs compileSdk 34+.
-- Single-device local SQLite; no cloud/multiuser sync.
-- Private app files can be lost on uninstall or app-data clear. Backup/restore must cover BOTH SQLite and photo folder; Android OS auto backup must be explicitly reviewed/disabled for company-data use.
-- Public GitHub contains only code/docs; no company/customer photos, files or credentials.
-- Asset counters are only locally monotonic; future multi-device sync requires global collision strategy.
+## Constraints
+- Source changes are committed but **not verified** by local Flutter analyzer or Android build from this environment.
+- Prior Kotlin incremental cache workaround may remain necessary on Windows systems with project and Pub Cache on different drives.
+- Single-device pilot, no active cloud or authenticated multiuser access.
+- Public repo holds code/docs only. Customer/company data, local database, backups and photographs must not be committed.
+- Asset codes are monotonic on one database, not globally unique across devices without future coordination.
 
 ## Change policy
-Update this map whenever modules, dependencies, schema, or integration contracts change.
+Keep this map updated for modules, database schema, integration interfaces and change impacts.
