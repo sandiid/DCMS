@@ -21,6 +21,11 @@ class ChargerListScreen extends ConsumerWidget {
         leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => context.go('/')),
         actions: [
           IconButton(
+            tooltip: 'Cetak Label QR Charger (banyak sekaligus)',
+            icon: const Icon(Icons.print_outlined),
+            onPressed: () => context.go('/chargers/labels'),
+          ),
+          IconButton(
             tooltip: 'Scan QR Charger',
             icon: const Icon(Icons.qr_code_scanner),
             onPressed: () => context.go('/scan'),
