@@ -36,7 +36,7 @@ class CloudWorkshopRepository {
 
   Future<Map<String, dynamic>> command(
     String action,
-    Map<String, dynamic> fields, {
+    Object fields, {
     String? operationId,
   }) async {
     final orgId = await organizationId();
