@@ -43,7 +43,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   try {
     const raw = await req.text();
-    if (raw.length > 250000) return reply(413, { error: "Payload terlalu besar." });
+    if (raw.length > 2100000) return reply(413, { error: "Payload terlalu besar." });
     const body = JSON.parse(raw || "{}");
     if (!body || typeof body !== "object" || Array.isArray(body)) {
       return reply(400, { error: "Payload harus berupa objek JSON." });
@@ -53,7 +53,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
     const fields = body.fields;
     const action = body.action;
     if (typeof organizationId !== "string" || !UUID.test(organizationId) ||
-        !["create", "update", "add_owner", "add_location", "add_photo", "import_xlsx"].includes(action) ||
+        !["create", "update", "add_owner", "add_location", "add_photo", "import_xlsx",
+           "migrate_snapshot", "finalize_legacy_photo", "complete_legacy"].includes(action) ||
         (action === "create" && (typeof operationId !== "string" || !UUID.test(operationId))) ||
         (action === "import_xlsx"
             ? (!Array.isArray(fields) || fields.length < 1 || fields.length > 500 ||
@@ -62,6 +63,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return reply(400, { error: "Organisasi, operation_id, atau data charger tidak valid." });
     }
 
+    if (action !== "migrate_snapshot" && raw.length > 250000) {
+      return reply(413, { error: "Request terlalu besar." });
+    }
     // Supabase verifies the user token. No actor ID, role, asset code or
     // charger UUID is ever accepted from the request body.
     const { data: identity, error: identityError } = await admin.auth.getUser(token);
@@ -73,7 +77,17 @@ Deno.serve(async (req: Request): Promise<Response> => {
     // The atomic database function independently checks the user's *current*
     // membership and that the target is the DCMS Workshop tenant. It alone
     // assigns the UUID, asset number, idempotency ledger and audit event.
-    const args = action === "import_xlsx"
+    const args = action === "migrate_snapshot"
+      ? { p_actor: user.id, p_org: organizationId, p_snapshot: fields }
+      : action === "finalize_legacy_photo"
+      ? {
+          p_actor: user.id, p_org: organizationId,
+          p_photo: fields.photo_id, p_storage_path: fields.storage_path,
+          p_sha256: fields.sha256,
+        }
+      : action === "complete_legacy"
+      ? { p_actor: user.id, p_org: organizationId }
+      : action === "import_xlsx"
       ? {
           p_actor: user.id,
           p_org: organizationId,
@@ -98,7 +112,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
           p_operation: action === "create" ? operationId : null,
         };
     const { data, error } = await admin.rpc(
-      action === "import_xlsx" ? "dcms_workshop_import_xlsx" :
+      action === "migrate_snapshot" ? "dcms_import_legacy_snapshot" :
+        action === "finalize_legacy_photo" ? "dcms_finalize_legacy_photo" :
+        action === "complete_legacy" ? "dcms_complete_legacy_migration" :
+        action === "import_xlsx" ? "dcms_workshop_import_xlsx" :
         action === "add_photo" ? "dcms_attach_charger_photo" : "dcms_workshop_command",
       args,
     );
@@ -121,6 +138,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (!data || typeof data !== "object" ||
         (action === "import_xlsx"
           ? typeof data.inserted !== "number"
+          : ["migrate_snapshot", "complete_legacy"].includes(action)
+          ? typeof data.status !== "string"
+          : action === "finalize_legacy_photo"
+          ? data.ok !== true
           : typeof data.id !== "string")) {
       return reply(500, { error: "Respons perubahan cloud tidak valid." });
     }
