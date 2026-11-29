@@ -2,9 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/local_database.dart';
+import '../../operators/data/operator_repository.dart';
 
 final assetCatalogRepositoryProvider = Provider<AssetCatalogRepository>(
-  (ref) => AssetCatalogRepository(),
+  (ref) => AssetCatalogRepository(ref.read(operatorSessionProvider)),
 );
 
 class AssetCatalogOption {
@@ -20,6 +21,10 @@ class AssetCatalogOption {
 }
 
 class AssetCatalogRepository {
+  AssetCatalogRepository(this._operatorSession);
+
+  final OperatorSession _operatorSession;
+
   Future<List<AssetCatalogOption>> owners() =>
       _list(table: 'owners', typeColumn: 'owner_type');
 
@@ -72,6 +77,8 @@ class AssetCatalogRepository {
     if (cleanName.isEmpty) throw ArgumentError('Nama tidak boleh kosong');
     if (cleanName.length > 100) throw ArgumentError('Nama maksimal 100 karakter');
 
+    // Catalog creation changes local business data even before a charger is saved.
+    await _operatorSession.requireId();
     final db = await LocalDatabase.instance.database;
     return db.transaction((txn) async {
       // Reuse an existing entry of the same type, ignoring letter case.
