@@ -5,6 +5,9 @@ import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
+import 'package:crypto/crypto.dart';
+import '../../../core/cloud/cloud_runtime.dart';
+import '../../cloud/data/cloud_workshop_repository.dart';
 
 import '../../../core/database/local_database.dart';
 import '../../operators/data/operator_repository.dart';
@@ -38,6 +41,39 @@ class ChargerPhotoRepository {
   }
 
   Future<List<ChargerPhoto>> forCharger(String chargerId) async {
+    if (CloudRuntime.isReady) {
+      final cloud = const CloudWorkshopRepository();
+      final orgId = await cloud.organizationId();
+      final client = cloud.client;
+      final rows = await client.from('charger_photos')
+          .select('id,storage_path,source,created_at')
+          .eq('organization_id', orgId)
+          .eq('charger_id', chargerId)
+          .order('created_at', ascending: false);
+      final cache = Directory(p.join(
+        (await getTemporaryDirectory()).path, 'dcms_cloud_photo_cache',
+      ));
+      await cache.create(recursive: true);
+      final photos = <ChargerPhoto>[];
+      for (final row in rows) {
+        final storagePath = row['storage_path'] as String?;
+        if (storagePath == null) continue;
+        final id = row['id'] as String;
+        final ext = p.extension(storagePath);
+        final destination = File(p.join(cache.path, '$id$ext'));
+        if (!await destination.exists()) {
+          final content = await client.storage.from('charger-photos').download(storagePath);
+          await destination.writeAsBytes(content, flush: true);
+        }
+        photos.add(ChargerPhoto(
+          id: id,
+          file: destination,
+          createdAt: row['created_at'] as String,
+          source: row['source'] as String,
+        ));
+      }
+      return photos;
+    }
     final db = await LocalDatabase.instance.database;
     final rows = await db.query(
       'charger_photos',
@@ -62,6 +98,38 @@ class ChargerPhotoRepository {
     required XFile selected,
     required ImageSource source,
   }) async {
+    if (CloudRuntime.isReady) {
+      final cloud = const CloudWorkshopRepository();
+      final orgId = await cloud.organizationId();
+      final client = cloud.client;
+      final length = await selected.length();
+      if (length <= 0 || length > 10 * 1024 * 1024) {
+        throw StateError('Ukuran foto harus antara 1 byte dan 10 MB.');
+      }
+      final ext = p.extension(selected.path).toLowerCase();
+      const types = <String, String>{
+        '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+        '.png': 'image/png', '.webp': 'image/webp', '.heic': 'image/heic',
+      };
+      final contentType = types[ext];
+      if (contentType == null) throw StateError('Format foto tidak didukung.');
+      final id = const Uuid().v4();
+      final storagePath = '$orgId/$chargerId/$id$ext';
+      final bytes = await selected.readAsBytes();
+      final checksum = sha256.convert(bytes).toString();
+      await client.storage.from('charger-photos').uploadBinary(
+        storagePath, bytes,
+        fileOptions: FileOptions(contentType: contentType, upsert: false),
+      );
+      await cloud.command('add_photo', {
+        'charger_id': chargerId,
+        'photo_id': id,
+        'storage_path': storagePath,
+        'source': source.name,
+        'sha256': checksum,
+      });
+      return;
+    }
     final operatorId = await _operatorSession.requireId();
     final length = await selected.length();
     if (length > 10 * 1024 * 1024) {
