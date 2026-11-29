@@ -62,7 +62,7 @@ class CloudRuntime {
     try {
       await Supabase.initialize(
         url: config.url,
-        publishableKey: config.publishableKey,
+        anonKey: config.publishableKey,
       );
       _ready = true;
       startupError = null;
