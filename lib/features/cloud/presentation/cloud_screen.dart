@@ -273,7 +273,7 @@ class _CloudScreenState extends State<CloudScreen> {
               }
               return DropdownButtonFormField<String>(
                 key: ValueKey(selectedOrganizationId),
-                initialValue: selectedOrganizationId,
+                value: selectedOrganizationId,
                 isExpanded: true,
                 decoration: const InputDecoration(
                   labelText: 'Pilih organisasi',
