@@ -117,6 +117,14 @@ class DashboardScreen extends ConsumerWidget {
             icon: const Icon(Icons.battery_charging_full),
             label: const Text('Buka Charger Inventory'),
           ),
+          if (cloudMode) ...[
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: () => context.go('/workshop/parts'),
+              icon: const Icon(Icons.inventory_2_outlined),
+              label: const Text('Komponen, Stok & Pengadaan'),
+            ),
+          ],
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: () => context.go('/cloud'),
