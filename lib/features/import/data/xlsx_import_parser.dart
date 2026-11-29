@@ -86,7 +86,7 @@ class XlsxImportParser {
 
   static String _valueToText(CellValue? value) => switch (value) {
         null => '',
-        TextCellValue() => value.value,
+        TextCellValue() => value.value.toString(),
         IntCellValue() => value.value.toString(),
         DoubleCellValue() => value.value.toString(),
         BoolCellValue() => value.value ? 'true' : 'false',
