@@ -9,6 +9,7 @@ import '../features/import/presentation/charger_import_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
 import '../features/backup/presentation/backup_screen.dart';
 import '../features/operators/presentation/operator_screen.dart';
+import '../features/cloud/presentation/cloud_screen.dart';
 
 final _router = GoRouter(routes: [
   GoRoute(path: '/', builder: (context, state) => const DashboardScreen()),
@@ -19,6 +20,7 @@ final _router = GoRouter(routes: [
   GoRoute(path: '/scan', builder: (context, state) => const ChargerScanScreen()),
   GoRoute(path: '/backup', builder: (context, state) => const BackupScreen()),
   GoRoute(path: '/operators', builder: (context, state) => const OperatorScreen()),
+  GoRoute(path: '/cloud', builder: (context, state) => const CloudScreen()),
   GoRoute(
     path: '/chargers/:id/edit',
     builder: (context, state) => ChargerCreateScreen(chargerId: state.pathParameters['id']),
