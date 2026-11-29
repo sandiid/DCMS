@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/local_database.dart';
+import '../../../core/cloud/cloud_runtime.dart';
+import '../../cloud/data/cloud_workshop_repository.dart';
 import '../../operators/data/operator_repository.dart';
 import '../domain/charger_import_review.dart';
 
@@ -26,7 +28,35 @@ class ChargerImportRepository {
 
   /// Commit is atomic. Duplicate fingerprints are rechecked INSIDE the
   /// transaction, so the preview cannot insert a known duplicate silently.
-  Future<ChargerImportResult> importRows(List<ChargerImportDraft> rows) async {
+  Future<ChargerImportResult> importRows(
+    List<ChargerImportDraft> rows, {String? operationId}
+  ) async {
+    if (CloudRuntime.isReady) {
+      if (rows.isEmpty || rows.length > 500) {
+        throw ArgumentError('Pilih 1 sampai 500 baris.');
+      }
+      final payload = [
+        for (final row in rows)
+          {
+            'brand': row.brand.trim(),
+            'model': row.model.trim(),
+            'serial_number': row.serialNumber.trim(),
+            'charger_type': row.chargerType.trim(),
+            'voltage': row.voltage,
+            'current': row.current,
+            'notes': row.notes.trim(),
+          },
+      ];
+      final result = await const CloudWorkshopRepository().command(
+        'import_xlsx',
+        payload,
+        operationId: operationId ?? const Uuid().v4(),
+      );
+      return ChargerImportResult(
+        inserted: (result['inserted'] as num).toInt(),
+        skippedDuplicates: (result['skipped_duplicates'] as num).toInt(),
+      );
+    }
     if (rows.isEmpty || rows.length > 500) {
       throw ArgumentError('Pilih 1 sampai 500 baris valid.');
     }
