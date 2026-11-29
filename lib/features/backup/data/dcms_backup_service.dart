@@ -158,6 +158,9 @@ class DcmsBackupService {
       if (await archiveFile.length() > _maxZipBytes) {
         throw StateError('Backup melebihi batas 512 MB.');
       }
+      // Verify that the freshly generated ZIP can be read back, including
+      // its manifest, foreign key references, and all photo checksums.
+      await _readAndValidate(archivePath);
 
       final stamp = DateTime.now().toLocal().toIso8601String()
           .replaceAll(RegExp(r'[:.]'), '-');
