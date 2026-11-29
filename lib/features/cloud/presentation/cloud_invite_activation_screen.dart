@@ -30,7 +30,7 @@ class _CloudInviteActivationScreenState extends State<CloudInviteActivationScree
     super.dispose();
   }
 
-  Future<void> activate() async {
+  Future<void> acceptInvitation() async {
     final client = CloudRuntime.client;
     if (client == null || busy) return;
 
@@ -137,7 +137,7 @@ class _CloudInviteActivationScreenState extends State<CloudInviteActivationScree
                 labelText: 'Konfirmasi password',
                 border: OutlineInputBorder(),
               ),
-              onSubmitted: (_) => activate(),
+              onSubmitted: (_) => acceptInvitation(),
             ),
             if (errorMessage != null) ...[
               const SizedBox(height: 8),
@@ -146,7 +146,7 @@ class _CloudInviteActivationScreenState extends State<CloudInviteActivationScree
             ],
             const SizedBox(height: 18),
             FilledButton(
-              onPressed: busy || CloudRuntime.client == null ? null : activate,
+              onPressed: busy || CloudRuntime.client == null ? null : acceptInvitation,
               child: const Text('Aktifkan akun'),
             ),
             if (busy) const LinearProgressIndicator(),
