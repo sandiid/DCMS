@@ -1,74 +1,67 @@
-# DCMS Project Map
+# DCMS Project Map — M1.8
 
-## Current implementation — M1.6 (source committed; Android/PDF QA pending)
+## Status
+Source through M1.8 committed; Android build and on-device migration/backup tests still pending. GitHub CI should be checked after final commits.
 
-- App: lib/main.dart bootstraps Riverpod; lib/app/app.dart defines dashboard, inventory, charger creation/detail/edit, scan, backup and /chargers/labels routes.
-- Database: lib/core/database/local_database.dart uses SQLite v3; no schema migration in M1.6.
-- Charger data: lib/features/chargers/data/charger_repository.dart handles persistent charger IDs, CRUD-lite and search.
-- Owner/location: lib/features/chargers/data/asset_catalog_repository.dart and owner/location selectors.
-- Photos: lib/features/chargers/data/charger_photo_repository.dart and detail screen use private app storage.
-- Backup: lib/features/backup/data/dcms_backup_service.dart and backup_screen.dart provide ZIP export/restore (device QA outstanding).
-- Scanner: charger_scan_screen.dart reads dcms:charger:<uuid> and looks up local DB.
+## Application
+- `lib/main.dart`: Flutter Riverpod bootstrap.
+- `lib/app/app.dart`: `go_router` routes for dashboard, charger inventory/new/detail/edit, QR scan, bulk label print, XLSX import, backup and **/operators**.
+- `lib/features/dashboard/presentation/dashboard_screen.dart`: local charger count, backup entry and active operator selector.
 
-## New M1.6 — Bulk QR label printing
+## Database
+- `lib/core/database/local_database.dart`: **SQLite v4**. Existing tables `chargers`, `owners`, `locations`, `charger_events`, `charger_photos`, `asset_counters`; new `local_operators` and charger event-history index. Upgrade v3→v4 preserves previous records.
+- Charger IDs/UUID and QR payloads remain immutable; no cloud synchronization.
 
-- lib/features/chargers/domain/qr_label_document.dart: fixed A4 portrait 3 columns x 6 rows, 18 labels/page; each 60 x 42 mm, QR 28 mm, asset ID below. Vector QR in PDF, automatic pagination.
-- lib/features/chargers/presentation/qr_label_selection_screen.dart: select many chargers, bulk select search results and retain selections across searches.
-- lib/features/chargers/presentation/qr_label_preview_screen.dart: PDF preview, local PDF export and native Android printing.
-- lib/features/chargers/presentation/charger_list_screen.dart: toolbar printer button enters batch label screen.
-- lib/app/app.dart: /chargers/labels route, registered before /chargers/:id.
-- test/qr_label_document_test.dart: pagination (1/18/19/37), payload, PDF header and invalid selection smoke tests.
-- docs/m1.6-qr-labels.md: dimensions, printing and acceptance checklist.
+## Charger management and QR
+- `lib/features/chargers/data/charger_repository.dart`: list/search/count, create/edit/get, owner/location changes, audit events with selected operator.
+- `lib/features/chargers/data/asset_catalog_repository.dart`: owner and location selections.
+- `lib/features/chargers/data/charger_photo_repository.dart`: app-private file persistence, photo metadata and operator-attributed photo audit.
+- `lib/features/chargers/data/charger_audit_repository.dart`: latest 200 charger events, joined with local operator names.
+- `lib/features/chargers/presentation/charger_create_screen.dart`: register/edit with owner/location; refresh audit on edit.
+- `lib/features/chargers/presentation/charger_detail_screen.dart`: specs, QR, photos, **Riwayat Aktivitas**.
+- `lib/features/chargers/presentation/charger_list_screen.dart`: search, scan, XLSX import, bulk PDF printing.
+- `lib/features/chargers/presentation/charger_scan_screen.dart`: local `dcms:charger:<uuid>` lookup.
+- `lib/features/chargers/domain/qr_label_document.dart`, `qr_label_selection_screen.dart`, `qr_label_preview_screen.dart`: A4 18 labels per page, multi-select, export PDF and Android printing.
 
-## Dependency flow
+## XLSX import
+- `lib/features/import/data/xlsx_import_parser.dart`: bounded Excel sheets.
+- `lib/features/import/domain/charger_import_review.dart`: mapping/validation/duplicate preview.
+- `lib/features/import/data/charger_import_repository.dart`: atomic SQL batch, attributed `excel_imported` events.
+- `lib/features/import/presentation/charger_import_screen.dart`: file picker, sheet selection, column mapping, reviewed import confirmation.
 
-ChargerRepository.list() -> selected immutable ID and assetCode list -> QrLabelDocument.generate() -> PDF bytes -> PdfPreview / Printing.layoutPdf / FlutterFileDialog.saveFile.
-PDF QR data is identical to on-screen charger detail QR and scanner: dcms:charger:<uuid>.
-New packages: pdf ^3.12.0 and printing ^5.14.3; existing flutter_file_dialog reused.
-No cloud backend or new SQLite tables.
+## M1.8 operators and audit
+- `lib/features/operators/data/operator_repository.dart`: local operator profiles, roles technician/supervisor/admin (metadata), session-only active operator selection and `requireId()` write guard.
+- `lib/features/operators/presentation/operator_screen.dart`: create/select local operator. **No login/PIN or real role enforcement**.
+- All charger mutations (create, edit, photo, XLSX) obtain active operator before writing. Historical events without an operator remain nullable and are displayed as unknown/legacy.
+- `test/operator_session_test.dart`: validation of active/missing/inactive operator.
+- `docs/m1.8-operators-audit.md`: behavioral, security, migration and device QA.
 
-## Constraints
+## Backup and restore
+- `lib/features/backup/data/dcms_backup_service.dart`: local ZIP manifest, photo checksums, staged photo restore and transactional SQLite record restore.
+- **Backup v2 / DB v4 includes `local_operators`**. Restore also accepts legacy backup v1 / DB v3 with an empty operator list. After restore, selected operator resets.
+- `lib/features/backup/presentation/backup_screen.dart`: restore confirmation and operator count preview.
+- ZIP files are plaintext and must be protected; existing app-private photo files may remain on disk after successful restore.
 
-- A4 at 100% actual size; printer should support at least 10 mm left/right and 11 mm top/bottom margins. Physical print/scan QA required.
-- Device must have a print service and printer for direct printing. PDF can be exported for PC printing.
-- PDFs may expose asset UUIDs; .gitignore excludes DCMS-Label-QR-A4-*.pdf. Never commit real workshop/customer records.
-- No local Flutter SDK in assistant's environment: analyzer, tests, PDF raster/print and Android build are unverified.
-- Device-to-device QR lookup requires matching local charger record; there is no sync.
-- Company approval is still required before handling actual company/customer data.
+## Dependency / integration map
+Flutter UI → Riverpod → repositories → SQLite v4.
+ActiveOperatorIdProvider → OperatorSession.requireId → write repository → event.operator_id → audit repository → charger detail.
+Image picker → app-private photos → SQLite metadata.
+QR/scan → UUID → charger record.
+XLSX parser → import review → transaction → charger/audit records.
+Backup snapshot → ZIP manifest/photos → Android file dialog → restore to SQLite and app-private storage.
 
-## New M1.7 — Excel charger import
+No changes to pubspec dependencies in M1.8; the project uses Dart SDK >=3.6, flutter_riverpod, go_router, sqflite, image_picker, qr_flutter, mobile_scanner, archive, crypto, pdf, printing and excel_community.
 
-- `lib/features/import/data/xlsx_import_parser.dart`: guarded local .xlsx sheet parser (3 MB, <=500 data rows, <=30 columns), first-row header convention, never evaluates spreadsheet formulas.
-- `lib/features/import/domain/charger_import_review.dart`: auto/manual column mapping, row validation, status SIAP/DUPLIKAT/INVALID, duplicate fingerprints against SQLite plus within workbook.
-- `lib/features/import/data/charger_import_repository.dart`: single SQLite transaction for selected valid rows, duplicate recheck, generated UUID/asset codes and `excel_imported` audit events.
-- `lib/features/import/presentation/charger_import_screen.dart`: Android local file picker, sheet and column selection, reviewed row checkboxes, explicit batch import confirmation.
-- `lib/app/app.dart`: `/chargers/import` route registered before dynamic charger detail `/chargers/:id`.
-- `lib/features/chargers/presentation/charger_list_screen.dart`: import toolbar button.
-- `test/charger_import_review_test.dart`: column mapping, duplicate fingerprinting and invalid row checks.
-- `docs/m1.7-excel-import.md`: source format, limitations, import and acceptance test plan.
-- `.github/workflows/flutter-checks.yml`: Flutter analyzer and test CI workflow on push/PR; execution results not verified.
+## Safety and limitations
+- **Operator role labels are not authorization.** Any user can create/select any operator; impersonation is possible. Do not treat this as a secure audit trail or permission gate.
+- SQLite and file storage are not jointly atomic; backup and restore must pass device interruption/recovery tests.
+- Android system backup privacy settings and company permissions need approval before company data.
+- Public GitHub must contain code, docs and synthetic tests only.
+- Latest source not Android-build-verified in assistant runtime; rely on CI for analyzer/unit tests and test on the user's Android device.
+- Locally assigned CHG codes are not safe to merge across independently edited devices.
 
-### Data flow and compatibility
-
-Android local document picker -> XLSX bytes -> excel_community parser -> sheet + selected mapping -> pure preview validator -> checked rows -> ChargerImportRepository -> SQLite v3. No new DB schema or backend.
-M1.7 uses `excel_community: ^1.2.0` to coexist with existing `archive: ^4.7.1`. Dart SDK floor is now 3.6 (previously 3.4).
-Import does not carry original Excel asset IDs, owner references, locations, or photos. DCMS allocates CHG codes and leaves owner/location unset for manual selection.
-A no-serial row may not have a sufficiently reliable fingerprint; potential duplicate handling is conservative but cannot identify physical units perfectly.
-
-## Remaining M1
-
-Excel import with preview/dedup; operator roles/audit attribution; verify backup/restore; native Android backup policy, printing/scanning and migration tests.
-
-## M1.6 build fix
-
-- Commit `aa8aee3`: added missing final class-closing `}` in `lib/features/chargers/presentation/qr_label_selection_screen.dart` after an Android build reported an unmatched `{` at the `_QrLabelSelectionScreenState` declaration.
-- No data model or routing changes. Flutter analyzer and physical Android build still require user-side verification.
-
-## M1.7 type-check fix
-
-- `lib/features/import/data/xlsx_import_parser.dart`: use `TextCellValue().value.toString()` instead of returning `Object` from `_valueToText`, which has a `String` return type. Fix commit `73bbc0b`.
-- Verify via `flutter analyze`, `flutter test`, and `flutter run` on target device; CI status must be checked independently. Workflow now invokes `flutter analyze --no-fatal-infos` so SDK deprecation info messages do not block tests, while compile errors and warnings still fail.
+## Remaining work
+Authenticated operator access and enforceable permissions; strong audit; import/print/restore acceptance testing; Android backup policy; real-device deployment decision.
 
 ## Change policy
-
-Update this map when modules, schema, integration interfaces or dependencies change.
+Update this map whenever modules, database schema, dependencies, integration boundaries or behavior change.
