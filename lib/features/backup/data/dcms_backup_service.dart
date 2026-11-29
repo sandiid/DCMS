@@ -24,6 +24,7 @@ class BackupPreview {
     required this.photos,
     required this.owners,
     required this.locations,
+    required this.operators,
   });
 
   final String filePath;
@@ -32,6 +33,7 @@ class BackupPreview {
   final int photos;
   final int owners;
   final int locations;
+  final int operators;
 }
 
 class _ParsedBackup {
@@ -44,7 +46,7 @@ class _ParsedBackup {
 /// M1 single-device backup; ZIP archives are NOT encrypted or authenticated.
 class DcmsBackupService {
   static const _format = 'dcms-local-backup';
-  static const _formatVersion = 1;
+  static const _formatVersion = 2;
   static const _maxZipBytes = 512 * 1024 * 1024;
   static const _maxPhotoBytes = 10 * 1024 * 1024;
   static const _maxManifestBytes = 8 * 1024 * 1024;
@@ -64,6 +66,7 @@ class DcmsBackupService {
       'id', 'charger_id', 'relative_path', 'source', 'created_at',
     ],
     'asset_counters': ['seq'],
+    'local_operators': ['id', 'display_name', 'role', 'is_active', 'created_at'],
   };
 
   static final _photoArchiveName =
@@ -138,7 +141,7 @@ class DcmsBackupService {
       final manifest = {
         'format': _format,
         'version': _formatVersion,
-        'database_schema': 3,
+        'database_schema': 4,
         'created_at': DateTime.now().toUtc().toIso8601String(),
         'tables': tables,
         'files': files,
@@ -211,13 +214,13 @@ class DcmsBackupService {
       await db.transaction((txn) async {
         for (final table in [
           'charger_photos', 'charger_events', 'chargers',
-          'owners', 'locations', 'asset_counters',
+          'owners', 'locations', 'asset_counters', 'local_operators', 
         ]) {
           await txn.delete(table);
         }
         for (final table in [
-          'owners', 'locations', 'chargers', 'charger_events',
-          'charger_photos', 'asset_counters',
+          'owners', 'locations', 'local_operators', 'chargers',
+          'charger_events', 'charger_photos', 'asset_counters',
         ]) {
           for (final row in parsed.tables[table]!) {
             await txn.insert(table, row);
@@ -269,11 +272,14 @@ class DcmsBackupService {
       final manifestBytes = manifestEntry.readBytes();
       if (manifestBytes == null) throw const FormatException('Manifest tidak dapat dibaca');
       final parsed = jsonDecode(utf8.decode(manifestBytes));
-      if (parsed is! Map<String, dynamic> ||
-          parsed['format'] != _format ||
-          parsed['version'] != _formatVersion ||
-          parsed['database_schema'] != 3) {
-        throw const FormatException('File bukan backup DCMS versi 1');
+      if (parsed is! Map<String, dynamic> || parsed['format'] != _format) {
+        throw const FormatException('File bukan backup DCMS');
+      }
+      final legacy = parsed['version'] == 1 && parsed['database_schema'] == 3;
+      final current = parsed['version'] == _formatVersion &&
+          parsed['database_schema'] == 4;
+      if (!legacy && !current) {
+        throw const FormatException('Versi backup DCMS tidak didukung');
       }
       final createdAt = parsed['created_at'];
       if (createdAt is! String || DateTime.tryParse(createdAt) == null) {
@@ -282,11 +288,15 @@ class DcmsBackupService {
 
       final rawTables = parsed['tables'];
       if (rawTables is! Map<String, dynamic> ||
-          rawTables.length != _columns.length) {
+          rawTables.length != _columns.length - (legacy ? 1 : 0)) {
         throw const FormatException('Daftar tabel backup tidak valid');
       }
       final tables = <String, List<Map<String, Object?>>>{};
       for (final table in _columns.keys) {
+        if (legacy && table == 'local_operators') {
+          tables[table] = [];
+          continue;
+        }
         final rawRows = rawTables[table];
         if (rawRows is! List || rawRows.length > 20000) {
           throw FormatException('Jumlah data tabel $table tidak valid');
@@ -315,7 +325,8 @@ class DcmsBackupService {
 
       final validIds = <String, Set<String>>{};
       for (final table in [
-        'owners', 'locations', 'chargers', 'charger_events', 'charger_photos',
+        'owners', 'locations', 'chargers', 'charger_events',
+        'charger_photos', 'local_operators',
       ]) {
         final ids = <String>{};
         for (final row in tables[table]!) {
@@ -337,10 +348,23 @@ class DcmsBackupService {
           throw const FormatException('Data charger/pemilik/lokasi tidak sesuai');
         }
       }
+      for (final operator in tables['local_operators']!) {
+        if (operator['display_name'] is! String ||
+            !['technician', 'supervisor', 'admin'].contains(operator['role']) ||
+            ![0, 1].contains(operator['is_active']) ||
+            operator['created_at'] is! String) {
+          throw const FormatException('Data operator tidak valid');
+        }
+      }
       for (final table in ['charger_events', 'charger_photos']) {
         for (final row in tables[table]!) {
           if (!validIds['chargers']!.contains(row['charger_id'])) {
             throw FormatException('Referensi charger tidak valid: $table');
+          }
+          if (table == 'charger_events' &&
+              row['operator_id'] != null &&
+              !validIds['local_operators']!.contains(row['operator_id'])) {
+            throw const FormatException('Referensi operator audit tidak valid');
           }
         }
       }
@@ -415,6 +439,7 @@ class DcmsBackupService {
           photos: photoRows.length,
           owners: tables['owners']!.length,
           locations: tables['locations']!.length,
+          operators: tables['local_operators']!.length,
         ),
       );
     } finally {
