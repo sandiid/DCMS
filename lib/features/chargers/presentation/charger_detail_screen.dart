@@ -126,6 +126,14 @@ class _ChargerDetailScreenState extends ConsumerState<ChargerDetailScreen> {
                 icon: const Icon(Icons.edit_outlined),
                 label: const Text('Edit Data Charger'),
               ),
+              if (CloudRuntime.shouldUseCloud) ...[
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: () => context.go('/chargers/$id/workflow'),
+                  icon: const Icon(Icons.fact_check_outlined),
+                  label: const Text('Inspeksi, Kesiapan & Perbaikan'),
+                ),
+              ],
               const SizedBox(height: 16),
               Card(child: Padding(
                 padding: const EdgeInsets.all(16),
