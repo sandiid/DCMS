@@ -29,7 +29,11 @@ class DcmsNavigationShell extends StatelessWidget {
     final selected = dcmsTabForPath(currentPath);
     return Scaffold(
       body: child,
-      bottomNavigationBar: DecoratedBox(
+      // On small Android screens the soft keyboard takes priority over
+      // the tab bar so login/edit forms remain usable without overflow.
+      bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
+          ? null
+          : DecoratedBox(
         decoration: const BoxDecoration(
           color: DcmsPalette.surface,
           border: Border(top: BorderSide(
