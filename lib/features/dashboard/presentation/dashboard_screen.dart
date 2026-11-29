@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../chargers/data/charger_repository.dart';
 import '../../operators/data/operator_repository.dart';
+import '../../../core/cloud/cloud_runtime.dart';
+import '../../cloud/data/legacy_migration_service.dart';
 
 final chargerCountProvider = FutureProvider<int>(
   (ref) => ref.read(chargerRepositoryProvider).count(),
@@ -13,6 +15,8 @@ class DashboardScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final cloudMode = CloudRuntime.isReady;
+    final cloudUser = CloudRuntime.client?.auth.currentUser;
     final count = ref.watch(chargerCountProvider);
     final operators = ref.watch(operatorsProvider);
     final selectedId = ref.watch(activeOperatorIdProvider);
@@ -45,29 +49,68 @@ class DashboardScreen extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 16),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Operator aktif', style: Theme.of(context).textTheme.titleMedium),
-                  const SizedBox(height: 8),
-                  Text(
-                    selected == null
-                        ? 'Belum dipilih — pilih operator sebelum menambah atau mengubah data'
-                        : '${selected.name} (${selected.roleLabel})',
-                  ),
-                  const SizedBox(height: 10),
-                  OutlinedButton.icon(
-                    onPressed: () => context.go('/operators'),
-                    icon: const Icon(Icons.badge_outlined),
-                    label: const Text('Pilih / Tambah Operator'),
-                  ),
-                ],
+          if (!cloudMode) ...[
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Operator lokal (legacy)',
+                        style: Theme.of(context).textTheme.titleMedium),
+                    Text(selected?.name ?? 'Belum memilih operator lokal'),
+                    OutlinedButton.icon(
+                      onPressed: () => context.go('/operators'),
+                      icon: const Icon(Icons.badge_outlined),
+                      label: const Text('Kelola operator lokal'),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
+          ] else ...[
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Supabase — DCMS Workshop',
+                        style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: 8),
+                    Text(cloudUser?.email ?? 'Belum login — masuk ke Cloud'),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Inventaris utama dibaca dari PostgreSQL. '
+                      'Jika data SQLite lama belum muncul, lakukan migrasi '
+                      'sebelum membuat aset baru di cloud.',
+                    ),
+                    const SizedBox(height: 8),
+                    FutureBuilder<String?>(
+                      future: cloudUser == null ? null :
+                          const LegacyMigrationService().currentCloudStatus(),
+                      builder: (context, status) => Text(
+                        'Migrasi SQLite: ${cloudUser == null ? 'perlu login' : status.hasError
+                          ? 'tidak dapat dicek' : status.data ?? 'belum dilakukan'}',
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: () => context.go('/legacy/migrate'),
+                      icon: const Icon(Icons.cloud_upload_outlined),
+                      label: const Text('Migrasikan Database Lokal Lama'),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: () => context.go('/legacy/inventory'),
+                      icon: const Icon(Icons.inventory_2_outlined),
+                      label: const Text('Lihat Arsip SQLite Lama'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: () => context.go('/chargers'),
@@ -84,10 +127,13 @@ class DashboardScreen extends ConsumerWidget {
           OutlinedButton.icon(
             onPressed: () => context.go('/backup'),
             icon: const Icon(Icons.backup_outlined),
-            label: const Text('Backup & Restore Lokal'),
+            label: Text(cloudMode ? 'Arsip Backup SQLite (bukan backup cloud)' : 'Backup & Restore Lokal'),
           ),
           const SizedBox(height: 12),
-          const Text('Inventaris aktif masih tersimpan di SQLite. Login cloud belum menyinkronkan data.'),
+          Text(cloudMode
+              ? 'Mode Supabase aktif ketika sudah login. Koneksi internet diperlukan; '
+                'offline sync belum tersedia. Database SQLite lama tetap disimpan.'
+              : 'Mode SQLite legacy: konfigurasi cloud belum aktif pada build ini.'),
         ],
       ),
     );
