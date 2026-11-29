@@ -47,6 +47,18 @@ void main() {
     );
   });
 
+  test('A4 grid geometry fits within paper dimensions', () {
+    const usedWidth = 2 * QrLabelDocument.marginHorizontalMm +
+        QrLabelDocument.columns * QrLabelDocument.labelWidthMm +
+        (QrLabelDocument.columns - 1) * QrLabelDocument.horizontalGapMm;
+    const usedHeight = 2 * QrLabelDocument.marginVerticalMm +
+        QrLabelDocument.rows * QrLabelDocument.labelHeightMm +
+        (QrLabelDocument.rows - 1) * QrLabelDocument.verticalGapMm;
+    expect(usedWidth, lessThanOrEqualTo(210));
+    expect(usedHeight, lessThanOrEqualTo(297));
+    expect(QrLabelDocument.labelsPerPage, 18);
+  });
+
   test('A generated sheet has a PDF header', () async {
     final bytes = await QrLabelDocument.generate([sample(0), sample(1)]);
     expect(utf8.decode(bytes.take(5).toList()), '%PDF-');
