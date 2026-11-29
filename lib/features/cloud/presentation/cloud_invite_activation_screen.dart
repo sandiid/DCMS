@@ -92,7 +92,7 @@ class _CloudInviteActivationScreenState extends State<CloudInviteActivationScree
           title: const Text('Aktivasi Operator'),
           leading: IconButton(
             icon: const Icon(Icons.arrow_back),
-            onPressed: () => context.go('/cloud'),
+            onPressed: () => context.go('/login'),
           ),
         ),
         body: ListView(
