@@ -196,3 +196,4 @@ class _QrLabelSelectionScreenState
           },
         ),
       );
+}
