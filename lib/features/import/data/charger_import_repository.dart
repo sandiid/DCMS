@@ -31,7 +31,7 @@ class ChargerImportRepository {
   Future<ChargerImportResult> importRows(
     List<ChargerImportDraft> rows, {String? operationId}
   ) async {
-    if (CloudRuntime.isReady) {
+    if (CloudRuntime.shouldUseCloud) {
       if (rows.isEmpty || rows.length > 500) {
         throw ArgumentError('Pilih 1 sampai 500 baris.');
       }
