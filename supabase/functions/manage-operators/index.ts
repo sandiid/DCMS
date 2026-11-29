@@ -139,9 +139,21 @@ Deno.serve(async (req: Request): Promise<Response> => {
           data: { display_name: displayName },
         });
       if (invitationError) {
-        // Account may already exist from an earlier successful invite or
-        // Dashboard provisioning. Allow the Admin to attach that verified
-        // identity rather than sending a second invitation.
+        // Never treat SMTP failures or unauthorized email destinations as an
+        // existing account. In particular, Supabase's default SMTP only
+        // delivers to authorized team addresses.
+        const errorCode = String(invitationError.code ?? "");
+        const exists = errorCode === "email_exists" ||
+          errorCode === "user_already_exists" ||
+          /already (been )?registered|already exists/i.test(invitationError.message);
+        if (!exists) {
+          return userError(
+            "Undangan gagal: periksa SMTP khusus, izin alamat tujuan, dan limit email Supabase.",
+            502,
+          );
+        }
+        // Existing Auth identity may safely join this workshop with the
+        // current Admin's explicit authorization, without re-sending mail.
         let found;
         for (let page = 1; page <= 10; page++) {
           const { data, error } = await admin.auth.admin.listUsers({
