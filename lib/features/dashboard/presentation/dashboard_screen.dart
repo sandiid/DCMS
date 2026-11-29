@@ -105,7 +105,10 @@ class DashboardScreen extends ConsumerWidget {
     final summary = ref.watch(dcmsDashboardProvider);
     final user = CloudRuntime.client?.auth.currentUser;
     return Scaffold(
-      body: RefreshIndicator(
+      body: SafeArea(
+        top: true,
+        bottom: false,
+        child: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(dcmsDashboardProvider);
           try {
@@ -251,6 +254,7 @@ class DashboardScreen extends ConsumerWidget {
             ),
           ),
         ),
+      ),
       ),
     );
   }
