@@ -138,6 +138,7 @@ class DcmsBackupService {
       final manifest = {
         'format': _format,
         'version': _formatVersion,
+        'database_schema': 3,
         'created_at': DateTime.now().toUtc().toIso8601String(),
         'tables': tables,
         'files': files,
@@ -266,7 +267,9 @@ class DcmsBackupService {
       if (manifestBytes == null) throw const FormatException('Manifest tidak dapat dibaca');
       final parsed = jsonDecode(utf8.decode(manifestBytes));
       if (parsed is! Map<String, dynamic> ||
-          parsed['format'] != _format || parsed['version'] != _formatVersion) {
+          parsed['format'] != _format ||
+          parsed['version'] != _formatVersion ||
+          parsed['database_schema'] != 3) {
         throw const FormatException('File bukan backup DCMS versi 1');
       }
       final createdAt = parsed['created_at'];
@@ -305,6 +308,43 @@ class DcmsBackupService {
           rows.add(normalized);
         }
         tables[table] = rows;
+      }
+
+      final validIds = <String, Set<String>>{};
+      for (final table in [
+        'owners', 'locations', 'chargers', 'charger_events', 'charger_photos',
+      ]) {
+        final ids = <String>{};
+        for (final row in tables[table]!) {
+          final id = row['id'];
+          if (id is! String || !_uuid.hasMatch(id) || !ids.add(id)) {
+            throw FormatException('ID data $table tidak valid atau duplikat');
+          }
+        }
+        validIds[table] = ids;
+      }
+
+      for (final charger in tables['chargers']!) {
+        if (charger['asset_code'] is! String ||
+            charger['brand'] is! String ||
+            (charger['owner_id'] != null &&
+                !validIds['owners']!.contains(charger['owner_id'])) ||
+            (charger['location_id'] != null &&
+                !validIds['locations']!.contains(charger['location_id']))) {
+          throw const FormatException('Data charger/pemilik/lokasi tidak sesuai');
+        }
+      }
+      for (final table in ['charger_events', 'charger_photos']) {
+        for (final row in tables[table]!) {
+          if (!validIds['chargers']!.contains(row['charger_id'])) {
+            throw FormatException('Referensi charger tidak valid: $table');
+          }
+        }
+      }
+      for (final counter in tables['asset_counters']!) {
+        if (counter['seq'] is! int || (counter['seq'] as int) < 1) {
+          throw const FormatException('Nomor urut aset tidak valid');
+        }
       }
 
       final photoRows = tables['charger_photos']!;
