@@ -1,10 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../../../core/database/local_database.dart';
+import '../../operators/data/operator_repository.dart';
 
-final chargerRepositoryProvider = Provider<ChargerRepository>((ref) => ChargerRepository());
+final chargerRepositoryProvider = Provider<ChargerRepository>(
+  (ref) => ChargerRepository(ref.read(operatorSessionProvider)),
+);
 
 class ChargerRepository {
+  ChargerRepository(this._operatorSession);
+
+  final OperatorSession _operatorSession;
+
   Future<List<Map<String, Object?>>> list({String query = ''}) async {
     final db = await LocalDatabase.instance.database;
     final term = query.trim();
@@ -62,6 +69,7 @@ class ChargerRepository {
     if (brand.trim().isEmpty) throw ArgumentError('Merk wajib diisi');
     if (voltage != null && (!voltage.isFinite || voltage <= 0)) throw ArgumentError('Tegangan tidak valid');
     if (current != null && (!current.isFinite || current <= 0)) throw ArgumentError('Arus tidak valid');
+    final operatorId = await _operatorSession.requireId();
     final db = await LocalDatabase.instance.database;
     await db.transaction((txn) async {
       final previous = await txn.query('chargers', where: 'id = ?', whereArgs: [id], limit: 1);
@@ -80,6 +88,7 @@ class ChargerRepository {
       await txn.update('chargers', {...values, 'updated_at': now}, where: 'id = ?', whereArgs: [id]);
       await txn.insert('charger_events', {
         'id': const Uuid().v4(), 'charger_id': id, 'event_type': 'updated',
+        'operator_id': operatorId,
         'occurred_at': now, 'details': 'Updated fields: ${changed.join(', ')}',
       });
       if (changed.contains('owner_id')) {
@@ -87,6 +96,7 @@ class ChargerRepository {
           'id': const Uuid().v4(),
           'charger_id': id,
           'event_type': 'ownership_changed',
+          'operator_id': operatorId,
           'occurred_at': now,
           'details': 'From ${previous.first['owner_id'] ?? 'unassigned'} to ${ownerId ?? 'unassigned'}',
         });
@@ -96,6 +106,7 @@ class ChargerRepository {
           'id': const Uuid().v4(),
           'charger_id': id,
           'event_type': 'location_changed',
+          'operator_id': operatorId,
           'occurred_at': now,
           'details': 'From ${previous.first['location_id'] ?? 'unassigned'} to ${locationId ?? 'unassigned'}',
         });
@@ -117,6 +128,7 @@ class ChargerRepository {
     if (brand.trim().isEmpty) throw ArgumentError('Merk wajib diisi');
     if (voltage != null && (!voltage.isFinite || voltage <= 0)) throw ArgumentError('Tegangan tidak valid');
     if (current != null && (!current.isFinite || current <= 0)) throw ArgumentError('Arus tidak valid');
+    final operatorId = await _operatorSession.requireId();
     final db = await LocalDatabase.instance.database;
     return db.transaction((txn) async {
       // Serialized SQLite transaction prevents duplicate codes on this device.
@@ -137,8 +149,9 @@ class ChargerRepository {
       });
       await txn.insert('charger_events', {
         'id': const Uuid().v4(), 'charger_id': id,
-        'event_type': 'created', 'occurred_at': now,
-        'details': 'Charger registered locally; operator not authenticated',
+        'event_type': 'created', 'operator_id': operatorId,
+        'occurred_at': now,
+        'details': 'Charger registered on this device',
       });
       return code;
     }, exclusive: true);
