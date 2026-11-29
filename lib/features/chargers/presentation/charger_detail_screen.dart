@@ -134,8 +134,26 @@ class _ChargerDetailScreenState extends ConsumerState<ChargerDetailScreen> {
                     labelValue('Tegangan', charger['voltage'] == null ? null : '${charger['voltage']} V'),
                     labelValue('Arus', charger['current'] == null ? null : '${charger['current']} A'),
                     labelValue('Catatan', charger['notes']),
-                    labelValue('Owner', charger['owner_id']),
-                    labelValue('Lokasi', charger['location_id']),
+                    labelValue('Pemilik', charger['owner_name']),
+                    labelValue(
+                      'Kategori pemilik',
+                      charger['owner_type'] == 'company'
+                          ? 'Perusahaan'
+                          : charger['owner_type'] == 'customer'
+                              ? 'Pelanggan'
+                              : null,
+                    ),
+                    labelValue('Lokasi', charger['location_name']),
+                    labelValue(
+                      'Kategori lokasi',
+                      switch (charger['location_type']) {
+                        'workshop' => 'Workshop',
+                        'customer_site' => 'Lokasi pelanggan',
+                        'internal' => 'Area internal',
+                        'other' => 'Lainnya',
+                        _ => null,
+                      },
+                    ),
                   ],
                 ),
               )),
