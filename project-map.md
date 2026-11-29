@@ -14,7 +14,7 @@ Source through M1.8 committed; Android build and on-device migration/backup test
 
 ## Charger management and QR
 - `lib/features/chargers/data/charger_repository.dart`: list/search/count, create/edit/get, owner/location changes, audit events with selected operator.
-- `lib/features/chargers/data/asset_catalog_repository.dart`: owner and location selections.
+- `lib/features/chargers/data/asset_catalog_repository.dart`: owner and location selections/creation; new catalog entries require a selected operator, though global catalog-creation audit events are not yet implemented.
 - `lib/features/chargers/data/charger_photo_repository.dart`: app-private file persistence, photo metadata and operator-attributed photo audit.
 - `lib/features/chargers/data/charger_audit_repository.dart`: latest 200 charger events, joined with local operator names.
 - `lib/features/chargers/presentation/charger_create_screen.dart`: register/edit with owner/location; refresh audit on edit.
