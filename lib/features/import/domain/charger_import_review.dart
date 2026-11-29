@@ -144,11 +144,11 @@ class ChargerImportReview {
     if (indexes.any((value) => value < 0 || value >= sheet.headers.length)) {
       throw const FormatException('Pemetaan kolom di luar batas sheet.');
     }
-    final seen = <String>{
-      for (final row in existing)
-        if (ChargerImportDraft.fingerprintExisting(row) case final String key)
-          key,
-    };
+    final seen = <String>{};
+    for (final row in existing) {
+      final key = ChargerImportDraft.fingerprintExisting(row);
+      if (key != null) seen.add(key);
+    }
     final result = <ChargerImportReviewRow>[];
 
     for (final raw in sheet.rows) {
