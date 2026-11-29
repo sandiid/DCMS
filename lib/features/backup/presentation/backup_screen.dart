@@ -7,6 +7,7 @@ import '../../chargers/presentation/charger_list_screen.dart';
 import '../../dashboard/presentation/dashboard_screen.dart';
 import '../../operators/data/operator_repository.dart';
 import 'package:dcms/features/backup/data/dcms_backup_service.dart';
+import '../../../core/cloud/cloud_runtime.dart';
 
 class BackupScreen extends ConsumerStatefulWidget {
   const BackupScreen({super.key});
@@ -61,7 +62,8 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                   children: [
                     const Text(
                       'Restore akan MENGGANTI seluruh data charger, pemilik, '
-                      'lokasi, riwayat, dan foto yang tersimpan di perangkat ini.',
+                      'lokasi, riwayat, dan foto di SQLite perangkat ini saja. '
+                      'Database Supabase tidak diubah oleh restore ZIP lokal.',
                     ),
                     const SizedBox(height: 12),
                     Text('Backup dibuat: ${preview.createdAt}'),
@@ -126,7 +128,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       ref.invalidate(operatorsProvider);
       ref.read(activeOperatorIdProvider.notifier).state = null;
       if (!mounted) return;
-      message('Restore selesai. Data charger dan foto sudah diperbarui.');
+      message('Restore SQLite lama selesai. Data Supabase tidak berubah.');
       context.go('/');
     } catch (error) {
       message('Restore gagal, periksa arsip: $error');
@@ -150,11 +152,13 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
         body: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text('Backup Lokal', style: Theme.of(context).textTheme.headlineMedium),
+            Text(CloudRuntime.shouldUseCloud ? 'Arsip SQLite Lama' : 'Backup Lokal',
+                style: Theme.of(context).textTheme.headlineMedium),
             const SizedBox(height: 8),
             const Text(
-              'Simpan semua data charger dan foto ke satu arsip ZIP di '
-              'penyimpanan lokal pilihanmu.',
+              'Backup ini hanya mencadangkan arsip SQLite lama pada HP ini, '
+              'bukan database PostgreSQL atau Storage Supabase. '
+              'Untuk backup cloud diperlukan proses backup server tersendiri.',
             ),
             const SizedBox(height: 16),
             FilledButton.icon(
