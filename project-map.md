@@ -1,4 +1,4 @@
-# DCMS Project Map — M1.8
+# DCMS Project Map — M1.8 + Supabase Cloud Foundation
 
 ## Status
 Source through M1.8 committed; Android build and on-device migration/backup tests still pending. GitHub CI should be checked after final commits.
@@ -59,6 +59,17 @@ No changes to pubspec dependencies in M1.8; the project uses Dart SDK >=3.6, flu
 - Public GitHub must contain code, docs and synthetic tests only.
 - Latest source not Android-build-verified in assistant runtime; rely on CI for analyzer/unit tests and test on the user's Android device.
 - Locally assigned CHG codes are not safe to merge across independently edited devices.
+
+## Remote Supabase cloud foundation (2026-11-29)
+
+- Project `DCMS`, organization `Krelo`, project ref `liokietykricwhdgohsd`, Singapore `ap-southeast-1`. Quoted creation cost US$0/month.
+- PostgreSQL tables: `organizations`, `profiles`, `organization_members`, `owners`, `locations`, `chargers`, `charger_events`, `charger_photos`, `asset_counters`.
+- All nine public tables have RLS enabled; authenticated users have **read-only** access to their active organization's business rows. Asset counters deliberately private to clients. No unauthenticated business table privileges.
+- Private `charger-photos` Supabase Storage bucket with active-member read-only policy and 10 MB object limit.
+- Cloud schema supports existing UUIDs, `CHG-xxxx` codes, cross-org foreign key checks, `row_version`, and legacy operator attribution fields. No data seeded.
+- Supabase migrations were applied and verified through connected Supabase tools; see `docs/supabase-foundation.md` for migration records, security and staged migration plan.
+- **No Flutter Supabase client, cloud repository or sync engine has been implemented.** Existing `lib/core/database/local_database.dart` remains the only active app database.
+- Next dependencies: Supabase Auth operator mapping and admin bootstrap, secure write operations and asset code allocator, safe SQLite/photo migration, and offline sync conflict handling. Do not cut over or insert real business data until these are verified.
 
 ## Remaining work
 Authenticated operator access and enforceable permissions; strong audit; import/print/restore acceptance testing; Android backup policy; real-device deployment decision.
