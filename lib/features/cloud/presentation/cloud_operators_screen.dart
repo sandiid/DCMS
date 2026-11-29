@@ -64,8 +64,7 @@ class _CloudOperatorsScreenState extends State<CloudOperatorsScreen> {
     var invitedEmail = '';
     var role = 'technician';
 
-    try {
-      final input = await showDialog<Map<String, String>>(
+    final input = await showDialog<Map<String, String>>(
         context: context,
         builder: (dialogContext) => StatefulBuilder(
           builder: (context, setDialogState) => AlertDialog(
@@ -157,9 +156,6 @@ class _CloudOperatorsScreenState extends State<CloudOperatorsScreen> {
           setState(() => feedback = result.message);
         }
       });
-    } finally {
-      // Dialog text state is ephemeral and has no controllers to dispose.
-    }
   }
 
   Future<void> changeRole(CloudOperator member) async {
