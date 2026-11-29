@@ -1,5 +1,13 @@
 # DCMS Android development setup
 
+## M3.1 — Inspeksi, Reparasi, Komponen dan Pengadaan
+
+Fitur terbaru menggunakan Supabase Workshop (bukan SQLite legacy). Masuk menggunakan akun Supabase Auth. Dari detail charger buka **Inspeksi, Kesiapan & Perbaikan**. Dari Dashboard buka **Komponen, Stok & Pengadaan** serta **Periksa Antrean Operasi Cloud**.
+
+Saat jaringan terputus ketika melakukan workflow, aplikasi menyimpan permintaan M3 di `dcms_workflow_outbox.db` agar dapat dicoba lagi dengan `operation_id` yang sama setelah online. Perintah itu belum final sampai Supabase mengonfirmasi. Untuk menjaga integritas, **jangan mencatat transfer/penerimaan baru sebagai pengganti request gagal** sebelum memeriksa pending operations. Charger utama, foto, import Excel, serta sinkronisasi dua arah penuh masih memerlukan koneksi internet.
+
+Lihat [M3 operational modules and acceptance tests](m3-workshop-workflows.md) untuk langkah pengujian dan batas produksi.
+
 ## Current setup — Supabase-primary M2.4
 
 DCMS main inventory now operates on Supabase for builds with a valid DCMS publishable key. Earlier M1/M2.1 local-only instructions further below are **historical** and should not be used for new production registrations.
