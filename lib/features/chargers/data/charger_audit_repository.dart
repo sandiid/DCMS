@@ -21,6 +21,14 @@ class ChargerAuditEntry {
   final String? operatorRole;
   final String? details;
 
+  String get localTimestamp {
+    final parsed = DateTime.tryParse(timestamp)?.toLocal();
+    if (parsed == null) return timestamp;
+    String two(int number) => number.toString().padLeft(2, '0');
+    return '${parsed.year}-${two(parsed.month)}-${two(parsed.day)} '
+        '${two(parsed.hour)}:${two(parsed.minute)}';
+  }
+
   String get typeLabel => switch (type) {
         'created' => 'Charger didaftarkan',
         'updated' => 'Data charger diperbarui',
