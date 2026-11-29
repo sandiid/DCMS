@@ -264,7 +264,7 @@ class _ChargerDetailScreenState extends ConsumerState<ChargerDetailScreen> {
                                 title: Text(event.typeLabel),
                                 subtitle: Text(
                                   '${event.operatorName ?? 'Operator belum tercatat (data lama)'}'
-                                  ' • ${event.timestamp.replaceFirst('T', ' ')}'
+                                  ' • ${event.localTimestamp}'
                                   '\n${event.details ?? ''}',
                                 ),
                                 isThreeLine: true,
