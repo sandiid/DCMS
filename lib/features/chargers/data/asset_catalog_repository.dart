@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/local_database.dart';
+import '../../../core/cloud/cloud_runtime.dart';
+import '../../cloud/data/cloud_workshop_repository.dart';
 import '../../operators/data/operator_repository.dart';
 
 final assetCatalogRepositoryProvider = Provider<AssetCatalogRepository>(
@@ -55,6 +57,17 @@ class AssetCatalogRepository {
     required String table,
     required String typeColumn,
   }) async {
+    if (CloudRuntime.isReady) {
+      final rows = await const CloudWorkshopRepository().catalogs(table);
+      return [
+        for (final row in rows)
+          AssetCatalogOption(
+            id: row['id'] as String,
+            name: row['name'] as String,
+            type: row[typeColumn] as String,
+          ),
+      ];
+    }
     final db = await LocalDatabase.instance.database;
     final rows = await db.query(table, orderBy: 'name COLLATE NOCASE ASC');
     return [
@@ -76,6 +89,17 @@ class AssetCatalogRepository {
     final cleanName = name.trim();
     if (cleanName.isEmpty) throw ArgumentError('Nama tidak boleh kosong');
     if (cleanName.length > 100) throw ArgumentError('Nama maksimal 100 karakter');
+    if (CloudRuntime.isReady) {
+      final result = await const CloudWorkshopRepository().command(
+        table == 'owners' ? 'add_owner' : 'add_location',
+        {'name': cleanName, 'type': type},
+      );
+      return AssetCatalogOption(
+        id: result['id'] as String,
+        name: result['name'] as String,
+        type: result['type'] as String,
+      );
+    }
 
     // Catalog creation changes local business data even before a charger is saved.
     await _operatorSession.requireId();
