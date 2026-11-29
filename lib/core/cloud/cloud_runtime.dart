@@ -26,7 +26,8 @@ class CloudConfig {
     if (publishableKey.trim().isEmpty) {
       return 'SUPABASE_PUBLISHABLE_KEY belum diberikan saat build.';
     }
-    if (!publishableKey.startsWith('sb_publishable_')) {
+    if (!publishableKey.startsWith('sb_publishable_') ||
+        publishableKey.contains('REPLACE_WITH')) {
       return 'Gunakan publishable key (sb_publishable_), bukan secret/service_role.';
     }
     final uri = Uri.tryParse(url);
