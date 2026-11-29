@@ -12,6 +12,7 @@ import '../features/operators/presentation/operator_screen.dart';
 import '../features/cloud/presentation/cloud_screen.dart';
 import '../features/cloud/presentation/cloud_operators_screen.dart';
 import '../features/cloud/presentation/cloud_invite_activation_screen.dart';
+import '../features/cloud/presentation/cloud_pilot_charger_screen.dart';
 
 final _router = GoRouter(routes: [
   GoRoute(path: '/', builder: (context, state) => const DashboardScreen()),
@@ -24,6 +25,12 @@ final _router = GoRouter(routes: [
   GoRoute(path: '/operators', builder: (context, state) => const OperatorScreen()),
   GoRoute(path: '/cloud', builder: (context, state) => const CloudScreen()),
   GoRoute(path: '/cloud/activate', builder: (context, state) => const CloudInviteActivationScreen()),
+  GoRoute(
+    path: '/cloud/pilot/:organizationId/new',
+    builder: (context, state) => CloudPilotChargerScreen(
+      organizationId: state.pathParameters['organizationId']!,
+    ),
+  ),
   GoRoute(
     path: '/cloud/operators/:organizationId',
     builder: (context, state) => CloudOperatorsScreen(
