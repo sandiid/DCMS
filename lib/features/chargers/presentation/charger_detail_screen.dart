@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../data/charger_repository.dart';
+import '../data/charger_audit_repository.dart';
 import '../data/charger_photo_repository.dart';
 
 final chargerDetailProvider = FutureProvider.family<Map<String, Object?>?, String>(
@@ -64,6 +65,7 @@ class _ChargerDetailScreenState extends ConsumerState<ChargerDetailScreen> {
             source: source,
           );
       ref.invalidate(chargerPhotosProvider(widget.chargerId));
+      ref.invalidate(chargerAuditProvider(widget.chargerId));
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Foto disimpan di perangkat')),
@@ -93,6 +95,7 @@ class _ChargerDetailScreenState extends ConsumerState<ChargerDetailScreen> {
   Widget build(BuildContext context) {
     final detail = ref.watch(chargerDetailProvider(widget.chargerId));
     final photos = ref.watch(chargerPhotosProvider(widget.chargerId));
+    final audit = ref.watch(chargerAuditProvider(widget.chargerId));
 
     return Scaffold(
       appBar: AppBar(
@@ -232,7 +235,49 @@ class _ChargerDetailScreenState extends ConsumerState<ChargerDetailScreen> {
                 },
               ),
               const SizedBox(height: 24),
-              const Text('Foto disimpan privat di perangkat. Belum termasuk dalam backup/restore.'),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Riwayat Aktivitas',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Muat ulang riwayat',
+                    onPressed: () => ref.invalidate(chargerAuditProvider(widget.chargerId)),
+                    icon: const Icon(Icons.refresh),
+                  ),
+                ],
+              ),
+              audit.when(
+                loading: () => const Center(child: CircularProgressIndicator()),
+                error: (error, stack) => Text('Gagal memuat riwayat: $error'),
+                data: (events) => events.isEmpty
+                    ? const Text('Belum ada riwayat aktivitas.')
+                    : Column(
+                        children: [
+                          for (final event in events)
+                            Card(
+                              child: ListTile(
+                                leading: const Icon(Icons.history_outlined),
+                                title: Text(event.typeLabel),
+                                subtitle: Text(
+                                  '${event.operatorName ?? 'Operator belum tercatat (data lama)'}'
+                                  ' • ${event.timestamp.replaceFirst('T', ' ')}'
+                                  '\n${event.details ?? ''}',
+                                ),
+                                isThreeLine: true,
+                              ),
+                            ),
+                        ],
+                      ),
+              ),
+              const SizedBox(height: 24),
+              const Text(
+                'Foto berada di penyimpanan privat perangkat. '
+                'Gunakan menu Backup & Restore untuk membuat salinan ZIP.',
+              ),
             ],
           );
         },
