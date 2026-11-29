@@ -3,7 +3,7 @@
 Local-first Flutter Android application for tracking forklift battery chargers in a workshop.
 
 ## Development status
-**Milestone 1.5 source committed; backup/restore requires Android round-trip testing.** Not approved for real company data.
+**Milestone 1.6 source committed; bulk A4 QR printing requires physical print/scan testing.** Not approved for real company data.
 
 ## Implemented source
 - Dashboard and searchable charger inventory
@@ -14,15 +14,16 @@ Local-first Flutter Android application for tracking forklift battery chargers i
 - Camera/gallery photo attachments copied into app-private documents storage
 - SQLite schema v3 with photo metadata, asset identifiers and basic audit events
 - Local ZIP backup/restore containing all SQLite records and photo files, checksum validation and explicit restore confirmation
+- Bulk QR label selection, 18 QR labels per A4 page, PDF preview, local PDF export and Android printer dialog
 
 ## Planned next
-- Printable/shareable QR labels
+- Physical print/scan tests and PDF layout verification
 - Excel import with review/deduplication
 - End-to-end backup/restore regression and interruption tests
 - Operator attribution, app hardening, tests and Android builds
 
 ## Stack
-Flutter/Dart, Riverpod, go_router, SQLite, image_picker, qr_flutter, mobile_scanner, archive, flutter_file_dialog and crypto. No Supabase connection is active.
+Flutter/Dart, Riverpod, go_router, SQLite, image_picker, qr_flutter, mobile_scanner, archive, flutter_file_dialog, crypto, pdf and printing. No Supabase connection is active.
 
 ## Safety for public GitHub repository
 Do not commit company/customer records, workshop spreadsheets, real charger photos, credentials, local databases, or backups. Only synthetic fixtures belong here. Exported ZIP archives are **unencrypted**, so store them securely. Private Android app files may be included in system backup unless OS/manifest policies are explicitly configured; this must be addressed before any company-data pilot.
@@ -33,4 +34,5 @@ Do not commit company/customer records, workshop spreadsheets, real charger phot
 - [M1.3 test plan](docs/m1.3-test-plan.md)
 - [M1.4 test plan](docs/m1.4-test-plan.md)
 - [M1.5 backup and restore](docs/m1.5-backup-restore.md)
+- [M1.6 A4 bulk QR labels](docs/m1.6-qr-labels.md)
 - [Project map](project-map.md)
