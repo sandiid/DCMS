@@ -24,11 +24,15 @@ class _ChargerWorkflowScreenState extends State<ChargerWorkflowScreen> {
   @override
   void initState() {
     super.initState();
-    refresh();
+    overview = repo.chargerOverview(widget.chargerId);
   }
 
   void refresh() {
-    setState(() => overview = repo.chargerOverview(widget.chargerId));
+    if (!mounted) return;
+    final nextOverview = repo.chargerOverview(widget.chargerId);
+    setState(() {
+      overview = nextOverview;
+    });
   }
 
   void warn(String message) {
