@@ -10,6 +10,8 @@ import '../features/dashboard/presentation/dashboard_screen.dart';
 import '../features/backup/presentation/backup_screen.dart';
 import '../features/operators/presentation/operator_screen.dart';
 import '../features/cloud/presentation/cloud_screen.dart';
+import '../features/cloud/presentation/cloud_operators_screen.dart';
+import '../features/cloud/presentation/cloud_invite_activation_screen.dart';
 
 final _router = GoRouter(routes: [
   GoRoute(path: '/', builder: (context, state) => const DashboardScreen()),
@@ -21,6 +23,13 @@ final _router = GoRouter(routes: [
   GoRoute(path: '/backup', builder: (context, state) => const BackupScreen()),
   GoRoute(path: '/operators', builder: (context, state) => const OperatorScreen()),
   GoRoute(path: '/cloud', builder: (context, state) => const CloudScreen()),
+  GoRoute(path: '/cloud/activate', builder: (context, state) => const CloudInviteActivationScreen()),
+  GoRoute(
+    path: '/cloud/operators/:organizationId',
+    builder: (context, state) => CloudOperatorsScreen(
+      organizationId: state.pathParameters['organizationId']!,
+    ),
+  ),
   GoRoute(
     path: '/chargers/:id/edit',
     builder: (context, state) => ChargerCreateScreen(chargerId: state.pathParameters['id']),
