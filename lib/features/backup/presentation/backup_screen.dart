@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../chargers/presentation/charger_detail_screen.dart';
 import '../../chargers/presentation/charger_list_screen.dart';
 import '../../dashboard/presentation/dashboard_screen.dart';
+import '../../operators/data/operator_repository.dart';
 import 'package:dcms/features/backup/data/dcms_backup_service.dart';
 
 class BackupScreen extends ConsumerStatefulWidget {
@@ -68,6 +69,7 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
                     Text('Foto: ${preview.photos}'),
                     Text('Pemilik: ${preview.owners}'),
                     Text('Lokasi: ${preview.locations}'),
+                    Text('Operator: ${preview.operators}'),
                     const SizedBox(height: 12),
                     const Text(
                       'Sebaiknya buat backup data saat ini terlebih dahulu. '
@@ -121,6 +123,8 @@ class _BackupScreenState extends ConsumerState<BackupScreen> {
       ref.invalidate(chargerListProvider);
       ref.invalidate(chargerDetailProvider);
       ref.invalidate(chargerPhotosProvider);
+      ref.invalidate(operatorsProvider);
+      ref.read(activeOperatorIdProvider.notifier).state = null;
       if (!mounted) return;
       message('Restore selesai. Data charger dan foto sudah diperbarui.');
       context.go('/');
