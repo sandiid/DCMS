@@ -131,11 +131,16 @@ class LegacyMigrationService {
     for (final entry in expected.entries) {
       final table = entry.key == 'events' ? 'charger_events'
           : entry.key == 'photos' ? 'charger_photos' : entry.key;
-      final rows = await client.from(table).select('id')
-          .eq('organization_id', orgId);
-      if (rows.length != entry.value) {
+      var remoteCount = 0;
+      for (var offset = 0; offset < 100000; offset += 500) {
+        final batch = await client.from(table).select('id')
+            .eq('organization_id', orgId).range(offset, offset + 499);
+        remoteCount += batch.length;
+        if (batch.length < 500) break;
+      }
+      if (remoteCount != entry.value) {
         throw StateError(
-          'Jumlah ${entry.key} tidak cocok: cloud ${rows.length}, '
+          'Jumlah ${entry.key} tidak cocok: cloud $remoteCount, '
           'lokal ${entry.value}. SQLite tetap dipertahankan.',
         );
       }
