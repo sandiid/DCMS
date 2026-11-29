@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../data/charger_repository.dart';
+import '../../../core/cloud/cloud_runtime.dart';
 import '../data/charger_audit_repository.dart';
 import '../data/charger_photo_repository.dart';
 
@@ -68,7 +69,9 @@ class _ChargerDetailScreenState extends ConsumerState<ChargerDetailScreen> {
       ref.invalidate(chargerAuditProvider(widget.chargerId));
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Foto disimpan di perangkat')),
+        SnackBar(content: Text(CloudRuntime.shouldUseCloud
+          ? 'Foto berhasil diunggah ke Supabase Storage'
+          : 'Foto disimpan di perangkat')),
       );
     } catch (error) {
       if (!mounted) return;
@@ -274,10 +277,11 @@ class _ChargerDetailScreenState extends ConsumerState<ChargerDetailScreen> {
                       ),
               ),
               const SizedBox(height: 24),
-              const Text(
-                'Foto berada di penyimpanan privat perangkat. '
-                'Gunakan menu Backup & Restore untuk membuat salinan ZIP.',
-              ),
+              Text(CloudRuntime.shouldUseCloud
+                  ? 'Foto berada di Supabase Storage privat; SQLite '
+                    'lama tetap tersedia melalui menu arsip dan migrasi.'
+                  : 'Foto berada di penyimpanan privat perangkat. '
+                    'Gunakan Backup & Restore untuk salinan ZIP.'),
             ],
           );
         },
