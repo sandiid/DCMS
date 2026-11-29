@@ -20,6 +20,7 @@ class _CloudInviteActivationScreenState extends State<CloudInviteActivationScree
   bool busy = false;
   bool showPassword = false;
   String? errorMessage;
+  String? verifiedEmailForPasswordSetup;
 
   @override
   void dispose() {
@@ -50,20 +51,28 @@ class _CloudInviteActivationScreenState extends State<CloudInviteActivationScree
       errorMessage = null;
     });
     try {
-      // The invite email template must include {{ .Token }}. This method
-      // establishes an authenticated session for the invited Auth user.
-      final verified = await client.auth.verifyOTP(
-        type: OtpType.invite,
-        email: address,
-        token: otp,
-      );
-      if (verified.user == null || verified.session == null ||
-          verified.user!.email?.toLowerCase() != address.toLowerCase()) {
-        throw StateError('Kode undangan tidak sesuai dengan akun email.');
+      // OTP is one-use. If updating the password fails due to network, allow
+      // a retry only within this widget after a previously verified invite.
+      final alreadyVerified = verifiedEmailForPasswordSetup == address.toLowerCase() &&
+          client.auth.currentUser?.email?.toLowerCase() == address.toLowerCase() &&
+          client.auth.currentSession != null;
+      if (!alreadyVerified) {
+        // Invite email template must include {{ .Token }}.
+        final verified = await client.auth.verifyOTP(
+          type: OtpType.invite,
+          email: address,
+          token: otp,
+        );
+        if (verified.user == null || verified.session == null ||
+            verified.user!.email?.toLowerCase() != address.toLowerCase()) {
+          throw StateError('Kode undangan tidak sesuai dengan akun email.');
+        }
+        verifiedEmailForPasswordSetup = address.toLowerCase();
       }
-      // Never accept passwords or roles from the inviting Admin. Only the
-      // newly authenticated recipient sets their own secret.
+      // The newly authenticated recipient, never the inviting Admin, sets
+      // their personal secret. No password is sent through the Edge Function.
       await client.auth.updateUser(UserAttributes(password: newPassword));
+      verifiedEmailForPasswordSetup = null;
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text('Akun berhasil diaktifkan. Login cloud siap digunakan.'),
