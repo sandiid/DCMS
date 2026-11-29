@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../data/charger_repository.dart';
 import '../data/asset_catalog_repository.dart';
 import 'charger_detail_screen.dart';
+import '../data/charger_audit_repository.dart';
 import 'charger_list_screen.dart';
 import '../../dashboard/presentation/dashboard_screen.dart';
 
@@ -354,6 +355,7 @@ class _ChargerCreateScreenState extends ConsumerState<ChargerCreateScreen> {
         );
         ref.invalidate(chargerListProvider);
         ref.invalidate(chargerDetailProvider(id));
+        ref.invalidate(chargerAuditProvider(id));
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Data charger berhasil diperbarui')),
