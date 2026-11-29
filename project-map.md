@@ -40,6 +40,11 @@ No cloud backend or new SQLite tables.
 
 Excel import with preview/dedup; operator roles/audit attribution; verify backup/restore; native Android backup policy, printing/scanning and migration tests.
 
+## M1.6 build fix
+
+- Commit `aa8aee3`: added missing final class-closing `}` in `lib/features/chargers/presentation/qr_label_selection_screen.dart` after an Android build reported an unmatched `{` at the `_QrLabelSelectionScreenState` declaration.
+- No data model or routing changes. Flutter analyzer and physical Android build still require user-side verification.
+
 ## Change policy
 
 Update this map when modules, schema, integration interfaces or dependencies change.
