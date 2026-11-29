@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:uuid/uuid.dart';
 
 import '../data/charger_repository.dart';
 import '../data/asset_catalog_repository.dart';
@@ -32,6 +33,8 @@ class _ChargerCreateScreenState extends ConsumerState<ChargerCreateScreen> {
   List<AssetCatalogOption> owners = [];
   List<AssetCatalogOption> locations = [];
   bool saving = false;
+  int? loadedRowVersion;
+  final String createOperationId = const Uuid().v4();
   bool loading = false;
   String? loadError;
 
@@ -60,6 +63,7 @@ class _ChargerCreateScreenState extends ConsumerState<ChargerCreateScreen> {
         return;
       }
       if (row != null) {
+        loadedRowVersion = (row['row_version'] as num?)?.toInt();
         brand.text = row['brand'] as String? ?? '';
         model.text = row['model'] as String? ?? '';
         serial.text = row['serial_number'] as String? ?? '';
@@ -338,6 +342,7 @@ class _ChargerCreateScreenState extends ConsumerState<ChargerCreateScreen> {
           notes: notes.text.trim(),
           ownerId: ownerId,
           locationId: locationId,
+          operationId: createOperationId,
         );
         ref.invalidate(chargerListProvider);
         ref.invalidate(chargerCountProvider);
@@ -352,6 +357,7 @@ class _ChargerCreateScreenState extends ConsumerState<ChargerCreateScreen> {
           notes: notes.text.trim(),
           ownerId: ownerId,
           locationId: locationId,
+          expectedRowVersion: loadedRowVersion,
         );
         ref.invalidate(chargerListProvider);
         ref.invalidate(chargerDetailProvider(id));
