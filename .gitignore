@@ -37,3 +37,6 @@ workshop_data/
 # Generated or sensitive photos
 charger_photos/
 customer_photos/
+
+# Printed labels may contain real internal asset identifiers
+DCMS-Label-QR-A4-*.pdf
