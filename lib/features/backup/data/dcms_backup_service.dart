@@ -241,7 +241,7 @@ class DcmsBackupService {
     }
     final stream = InputFileStream(filePath);
     try {
-      final archive = ZipDecoder().decodeStream(stream);
+      final archive = ZipDecoder().decodeStream(stream, verify: true);
       final entries = <String, ArchiveFile>{};
       for (final entry in archive) {
         if (!entry.isFile || entry.isSymbolicLink) {
