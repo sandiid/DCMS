@@ -24,7 +24,7 @@ dependencies:
   pdf: ^3.12.0
   printing: ^5.14.3
   excel_community: ^1.2.0
-  supabase_flutter: 2.18.3
+  supabase_flutter: 2.15.4
 
 dev_dependencies:
   flutter_test:
