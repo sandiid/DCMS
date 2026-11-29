@@ -2,10 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/local_database.dart';
+import '../../operators/data/operator_repository.dart';
 import '../domain/charger_import_review.dart';
 
 final chargerImportRepositoryProvider = Provider<ChargerImportRepository>(
-  (ref) => ChargerImportRepository(),
+  (ref) => ChargerImportRepository(ref.read(operatorSessionProvider)),
 );
 
 class ChargerImportResult {
@@ -19,12 +20,17 @@ class ChargerImportResult {
 }
 
 class ChargerImportRepository {
+  ChargerImportRepository(this._operatorSession);
+
+  final OperatorSession _operatorSession;
+
   /// Commit is atomic. Duplicate fingerprints are rechecked INSIDE the
   /// transaction, so the preview cannot insert a known duplicate silently.
   Future<ChargerImportResult> importRows(List<ChargerImportDraft> rows) async {
     if (rows.isEmpty || rows.length > 500) {
       throw ArgumentError('Pilih 1 sampai 500 baris valid.');
     }
+    final operatorId = await _operatorSession.requireId();
     final db = await LocalDatabase.instance.database;
     return db.transaction((txn) async {
       final existing = await txn.query('chargers',
@@ -78,7 +84,7 @@ class ChargerImportRepository {
           'id': const Uuid().v4(),
           'charger_id': id,
           'event_type': 'excel_imported',
-          'operator_id': null,
+          'operator_id': operatorId,
           'occurred_at': now,
           'details': 'Registered via XLSX import from row ${draft.rowNumber}',
         });
