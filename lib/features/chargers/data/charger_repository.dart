@@ -82,6 +82,24 @@ class ChargerRepository {
         'id': const Uuid().v4(), 'charger_id': id, 'event_type': 'updated',
         'occurred_at': now, 'details': 'Updated fields: ${changed.join(', ')}',
       });
+      if (changed.contains('owner_id')) {
+        await txn.insert('charger_events', {
+          'id': const Uuid().v4(),
+          'charger_id': id,
+          'event_type': 'ownership_changed',
+          'occurred_at': now,
+          'details': 'From ${previous.first['owner_id'] ?? 'unassigned'} to ${ownerId ?? 'unassigned'}',
+        });
+      }
+      if (changed.contains('location_id')) {
+        await txn.insert('charger_events', {
+          'id': const Uuid().v4(),
+          'charger_id': id,
+          'event_type': 'location_changed',
+          'occurred_at': now,
+          'details': 'From ${previous.first['location_id'] ?? 'unassigned'} to ${locationId ?? 'unassigned'}',
+        });
+      }
     });
   }
 
