@@ -120,8 +120,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
       : { data: [], error: null };
     if (profilesError) return reply(500, { error: "Gagal memuat nama operator." });
 
-    const names = new Map((profiles ?? []).map((p) =>
-      [p.id, nonEmptyName(p.display_name)]));
+    const names = new Map<string, string | null>((profiles ?? []).map((p) =>
+      [p.id as string, nonEmptyName(p.display_name)] as const));
     const history = (events ?? []).map((event) => {
       const actor = event.actor_user_id;
       const name = nonEmptyName(event.legacy_operator_name) ??
