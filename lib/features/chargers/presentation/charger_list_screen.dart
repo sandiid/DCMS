@@ -7,6 +7,8 @@ import 'package:printing/printing.dart';
 
 import '../../../app/dcms_theme.dart';
 import '../data/charger_repository.dart';
+import '../data/charger_condition_repository.dart';
+import '../domain/charger_condition.dart';
 import '../domain/charger_report_document.dart';
 import '../domain/charger_electrical_filter.dart';
 import '../../../core/cloud/cloud_runtime.dart';
@@ -18,8 +20,34 @@ final chargerListProvider = FutureProvider<List<Map<String, Object?>>>((ref) {
   return ref.read(chargerRepositoryProvider).list(query: query);
 });
 
-/// Filtering electrical specs is client-side on the already paginated,
-/// authorized charger query. It does not issue another request on each digit.
+/// Conditions are derived from audited workflow data, never entered by hand.
+/// Auto-dispose ensures a fresh status read when reopening this inventory.
+final chargerConditionMapProvider =
+    FutureProvider.autoDispose<Map<String, ChargerCondition>>((ref) async {
+  final chargers = await ref.watch(chargerListProvider.future);
+  return const ChargerConditionRepository().forChargers(
+    chargers.map((charger) => charger['id'] as String),
+  );
+});
+
+final chargerEnrichedListProvider =
+    FutureProvider.autoDispose<List<Map<String, Object?>>>((ref) async {
+  final chargers = await ref.watch(chargerListProvider.future);
+  final conditions = await ref.watch(chargerConditionMapProvider.future);
+  return [
+    for (final charger in chargers)
+      {
+        ...charger,
+        'condition': conditions[charger['id']]!.key,
+      },
+  ];
+});
+
+final chargerConditionFilterProvider = StateProvider<ChargerCondition?>(
+  (ref) => null,
+);
+
+/// Electrical filters run client-side on already authorized/paginated rows.
 final chargerElectricalFilterProvider = StateProvider<ChargerElectricalFilter>(
   (ref) => const ChargerElectricalFilter(),
 );
@@ -27,7 +55,9 @@ final chargerElectricalFilterProvider = StateProvider<ChargerElectricalFilter>(
 final chargerFilteredListProvider =
     Provider<AsyncValue<List<Map<String, Object?>>>>((ref) {
   final filter = ref.watch(chargerElectricalFilterProvider);
-  return ref.watch(chargerListProvider).whenData(filter.apply);
+  final condition = ref.watch(chargerConditionFilterProvider);
+  return ref.watch(chargerEnrichedListProvider).whenData((chargers) =>
+      ChargerConditionResolver.applyFilter(filter.apply(chargers), condition));
 });
 
 class ChargerListScreen extends ConsumerStatefulWidget {
@@ -72,11 +102,13 @@ class _ChargerListScreenState extends ConsumerState<ChargerListScreen> {
   Future<bool?> _chooseReportScope() async {
     final query = ref.read(chargerSearchProvider).trim();
     final filter = ref.read(chargerElectricalFilterProvider);
-    if (query.isEmpty && !filter.isActive) return false;
+    final condition = ref.read(chargerConditionFilterProvider);
+    if (query.isEmpty && !filter.isActive && condition == null) return false;
 
     final criteria = [
       if (query.isNotEmpty) 'Pencarian: $query',
       if (filter.isActive) filter.description,
+      if (condition != null) 'Kondisi: ${condition.label}',
     ].join(' | ');
 
     return showDialog<bool>(
@@ -86,7 +118,7 @@ class _ChargerListScreenState extends ConsumerState<ChargerListScreen> {
         content: Text(
           'Filter aktif: $criteria.\n\n'
           'Ekspor semua charger atau hanya charger yang cocok '
-          'dengan pencarian dan filter listrik?',
+          'dengan pencarian dan seluruh filter?',
         ),
         actions: [
           TextButton(
@@ -122,11 +154,16 @@ class _ChargerListScreenState extends ConsumerState<ChargerListScreen> {
     final filter = filtered
         ? ref.read(chargerElectricalFilterProvider)
         : const ChargerElectricalFilter();
+    final conditionFilter = filtered
+        ? ref.read(chargerConditionFilterProvider)
+        : null;
     final now = DateTime.now();
     final scope = filtered
         ? [
             if (query.isNotEmpty) 'Pencarian: $query',
             if (filter.isActive) filter.description,
+            if (conditionFilter != null)
+              'Kondisi: ${conditionFilter.label}',
           ].join(' | ')
         : 'Semua charger';
     final source = CloudRuntime.shouldUseCloud
@@ -139,7 +176,17 @@ class _ChargerListScreenState extends ConsumerState<ChargerListScreen> {
       // Repository.list paginates Supabase results (including >1000 rows).
       final fetched = await ref.read(chargerRepositoryProvider)
           .list(query: query);
-      final chargers = filter.apply(fetched);
+      final conditions = await const ChargerConditionRepository().forChargers(
+        fetched.map((charger) => charger['id'] as String),
+      );
+      final enriched = [
+        for (final charger in fetched)
+          {...charger, 'condition': conditions[charger['id']]!.key},
+      ];
+      final chargers = ChargerConditionResolver.applyFilter(
+        filter.apply(enriched),
+        conditionFilter,
+      );
       if (!mounted) return;
       if (chargers.isEmpty) {
         _notify('Tidak ada charger untuk diekspor.');
@@ -204,6 +251,13 @@ class _ChargerListScreenState extends ConsumerState<ChargerListScreen> {
     final location = charger['location_name']?.toString() ?? 'Belum ditentukan';
     final voltage = charger['voltage']?.toString() ?? '-';
     final current = charger['current']?.toString() ?? '-';
+    final condition = ChargerCondition.fromKey(charger['condition']);
+    final conditionColor = switch (condition) {
+      ChargerCondition.ready => Colors.greenAccent,
+      ChargerCondition.missingParts => Colors.amberAccent,
+      ChargerCondition.needsRepair => Colors.redAccent,
+      ChargerCondition.untested => DcmsPalette.secondary,
+    };
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -251,6 +305,16 @@ class _ChargerListScreenState extends ConsumerState<ChargerListScreen> {
                   ),
                   const SizedBox(height: 3),
                   Text(
+                    'Kondisi: ${condition.label}',
+                    maxLines: 2,
+                    style: TextStyle(
+                      color: conditionColor,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
                     'Pemilik: $owner',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -285,6 +349,7 @@ class _ChargerListScreenState extends ConsumerState<ChargerListScreen> {
     final rows = ref.watch(chargerFilteredListProvider);
     final query = ref.watch(chargerSearchProvider);
     final filter = ref.watch(chargerElectricalFilterProvider);
+    final conditionFilter = ref.watch(chargerConditionFilterProvider);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Data Charger'),
@@ -438,6 +503,51 @@ class _ChargerListScreenState extends ConsumerState<ChargerListScreen> {
                       ),
                   ],
                 ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<ChargerCondition>(
+                  key: ValueKey('charger-condition-${conditionFilter?.key}'),
+                  value: conditionFilter,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Kondisi Charger',
+                    prefixIcon: Icon(Icons.fact_check_outlined),
+                  ),
+                  hint: const Text('Semua kondisi'),
+                  items: [
+                    for (final condition in ChargerCondition.values)
+                      DropdownMenuItem(
+                        value: condition,
+                        child: Text(
+                          condition.label,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: (value) {
+                    ref.read(chargerConditionFilterProvider.notifier).state =
+                        value;
+                  },
+                ),
+                if (conditionFilter != null)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () {
+                        ref.read(chargerConditionFilterProvider.notifier).state =
+                            null;
+                      },
+                      child: const Text('Semua kondisi'),
+                    ),
+                  ),
+                const SizedBox(height: 5),
+                const Text(
+                  'Kondisi berasal dari inspeksi, kekurangan part, repair, '
+                  'dan persetujuan kesiapan oleh Supervisor/Admin.',
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: DcmsPalette.secondary,
+                  ),
+                ),
                 const SizedBox(height: 14),
                 Wrap(
                   spacing: 10,
@@ -535,7 +645,9 @@ class _ChargerListScreenState extends ConsumerState<ChargerListScreen> {
                               ),
                               const SizedBox(height: 12),
                               Text(
-                                query.trim().isEmpty && !filter.isActive
+                                query.trim().isEmpty &&
+                                        !filter.isActive &&
+                                        conditionFilter == null
                                   ? 'Belum ada charger terdaftar.'
                                   : !filter.isValid
                                     ? 'Perbaiki nilai Volt atau Ampere.'
