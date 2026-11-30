@@ -121,6 +121,11 @@ void main() {
     expect(ChargerConditionResolver.resolve(info), ChargerCondition.ready);
   });
 
+  test('missing or malformed condition is never silently called untested', () {
+    expect(() => ChargerCondition.fromKey(null), throwsStateError);
+    expect(() => ChargerCondition.fromKey('unexpected'), throwsStateError);
+  });
+
   test('condition filter is exact and combines with existing lists', () {
     final rows = <Map<String, Object?>>[
       {'id': 'a', 'condition': 'ready'},
