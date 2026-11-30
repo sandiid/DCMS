@@ -316,6 +316,19 @@ class _ChargerCreateScreenState extends ConsumerState<ChargerCreateScreen> {
                         maxLines: 3,
                         decoration: const InputDecoration(labelText: 'Catatan (opsional)'),
                       ),
+                      const SizedBox(height: 12),
+                      const Card(
+                        child: Padding(
+                          padding: EdgeInsets.all(12),
+                          child: Text(
+                            'Kondisi Charger dihasilkan otomatis dari '
+                            'pengujian, perbaikan, kekurangan part, dan '
+                            'persetujuan kesiapan. Charger baru berstatus '
+                            '"Belum di test". Untuk mengubahnya, buka '
+                            'Detail Charger → Inspeksi, Kesiapan & Perbaikan.',
+                          ),
+                        ),
+                      ),
                       const SizedBox(height: 20),
                       FilledButton.icon(
                         onPressed: saving ? null : save,
