@@ -43,28 +43,57 @@ class ChargerAuditEntry {
 }
 
 class ChargerAuditRepository {
+  /// Maps the already authorized server response into presentation data.
+  /// No UUID prefix is exposed to users as a surrogate operator name.
+  static ChargerAuditEntry fromCloudEvent(Map<String, dynamic> row) {
+    final name = row['operator_name'];
+    if (row['event_type'] is! String || row['occurred_at'] is! String ||
+        name is! String || name.trim().isEmpty) {
+      throw const FormatException('Data riwayat operator cloud tidak valid.');
+    }
+    return ChargerAuditEntry(
+      type: row['event_type'] as String,
+      timestamp: row['occurred_at'] as String,
+      details: row['details'] as String?,
+      operatorName: name.trim(),
+      operatorRole: null,
+    );
+  }
+
   Future<List<ChargerAuditEntry>> forCharger(String chargerId) async {
     if (CloudRuntime.shouldUseCloud) {
-      final cloud = const CloudWorkshopRepository();
+      const cloud = CloudWorkshopRepository();
       final orgId = await cloud.organizationId();
-      final rows = await cloud.client.from('charger_events')
-          .select('event_type,occurred_at,details,actor_user_id,legacy_operator_name')
-          .eq('organization_id', orgId)
-          .eq('charger_id', chargerId)
-          .order('occurred_at', ascending: false)
-          .limit(200);
+      // The audited server checks the signed-in Workshop membership, charger
+      // ownership and event actors before returning profile display names.
+      // profiles is self-only under RLS, so a direct client join is invalid.
+      final response = await cloud.client.functions.invoke(
+        'workshop-audit',
+        body: {
+          'organization_id': orgId,
+          'charger_id': chargerId,
+        },
+      );
+      if (response.status < 200 || response.status >= 300) {
+        final serverData = response.data;
+        final description = serverData is Map
+            ? serverData['error']?.toString()
+            : null;
+        throw StateError(description ?? 'Gagal memuat nama operator.');
+      }
+      if (response.data is! Map) {
+        throw const FormatException('Respons riwayat cloud tidak valid.');
+      }
+      final events = (response.data as Map)['events'];
+      if (events is! List) {
+        throw const FormatException('Daftar riwayat cloud tidak valid.');
+      }
       return [
-        for (final row in rows)
-          ChargerAuditEntry(
-            type: row['event_type'] as String,
-            timestamp: row['occurred_at'] as String,
-            details: row['details'] as String?,
-            operatorName: row['legacy_operator_name'] as String? ??
-                (row['actor_user_id'] is String
-                  ? 'Operator Cloud ${(row['actor_user_id'] as String).substring(0, 8)}'
-                  : 'Operator lama'),
-            operatorRole: null,
-          ),
+        for (final entry in events)
+          if (entry is Map)
+            fromCloudEvent(Map<String, dynamic>.from(entry))
+          else
+            throw const FormatException('Format event cloud tidak valid.'),
       ];
     }
     final db = await LocalDatabase.instance.database;
