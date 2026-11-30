@@ -1,3 +1,16 @@
+# DCMS Project Map — M3.5 Four Charger Conditions (2026-11-30)
+
+## M3.5 — Workflow-derived status of every charger
+
+- **Four exact labels:** `untested` = Belum di test; `ready` = Normal siap pakai; `missing_parts` = Normal tapi kurang part; `needs_repair` = Rusak/butuh repair. Every successfully loaded charger resolves to exactly one.
+- **Invariant:** condition is a **read-only projection**, not a manually editable `chargers.condition` field. `Normal siap pakai` requires last PASS after latest completed repair, no active repairs/shortages and a valid Supervisor/Admin readiness `ready_for_use` from existing server workflow. Any open repair or latest FAIL => needs repair; current PASS + active shortage => normal but missing parts; remaining/unreviewed => conservative Belum di test (details explain this bucket includes awaiting approval).
+- **Evidence access:** `lib/features/chargers/data/charger_condition_repository.dart` fetches paginated tenant-scoped, RLS-controlled `charger_inspections`, `charger_readiness`, `charger_repairs`, `component_shortages`, grouped per authorized charger ID. Cloud read failure surfaces as error; no false 'untested' or 'ready' fallback. Legacy SQLite v4 without M3 workflow returns 'untested'.
+- **Pure condition logic:** `lib/features/chargers/domain/charger_condition.dart`: enum, deterministic latest-inspection ordering, repair/shortage/readiness precedence, filter.
+- **UI integration:** `charger_list_screen.dart` condition labels + condition dropdown combined with free-text/Volt/Ampere filters. `charger_detail_screen.dart` shows condition, explanation and refresh-error fallback. `charger_create_screen.dart` explains workflow-owned status. AutoDispose providers reload status on return from workflow. `app.dart` invalidates condition filter/providers on auth transitions.
+- **Report integration:** `charger_report_document.dart` adds column M 'Kondisi Charger' to XLSX and a ninth printable PDF column. Filtering and all-vs-results report dialogue includes condition; report reads fresh workflow evidence and handles RLS failures, never writes data.
+- **QA:** `test/charger_condition_test.dart` checks precedence, latest inspection, repair retest and approved ready; `test/charger_report_document_test.dart` checks column M. `docs/m3.5-charger-conditions.md` defines semantics, QA scenarios and operational limitations. Flutter/Android analysis, tests and Supabase end-to-end still pending (no Flutter SDK).
+- **Unchanged:** no new dependencies, DDL/migration/RPC/Edge Function, asset UUID/QR, existing workflow authorization or stock mutation rules.
+
 # DCMS Project Map — M3.4 Charger Volt/Ampere Filters (2026-11-29)
 
 ## M3.4 — Exact numeric specification filter + report alignment
