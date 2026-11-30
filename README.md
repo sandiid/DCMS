@@ -27,6 +27,12 @@ Flutter Android inventory system for industrial forklift battery chargers.
 - Builds without a valid cloud configuration remain in labeled **legacy SQLite mode**. A configured cloud failure never silently falls back to SQLite writes.
 - Online-only operational workflow: if offline, cloud writes do **not** proceed. Reliable offline outbox/synchronization is a future milestone.
 
+## M3.6 — Operator Names in Charger Audit History
+
+**Charger Detail → Riwayat Aktivitas** now displays the actual operator **`profiles.display_name`** instead of truncated Cloud Auth IDs. The dedicated deployed `workshop-audit` Edge Function checks the caller's confirmed Supabase session, active DCMS Workshop membership and charger scope before resolving names from existing audit actors. Historical SQLite operator names are unchanged. Missing profile names display an explicit placeholder instead of a misleading ID.
+
+[Named audit backend, privacy rules and Android QA](docs/m3.6-audit-operator-name.md).
+
 ## M3.5 — Charger Condition (4 states)
 
 Each Charger now displays a **read-only operational condition**: **Belum di test**, **Normal siap pakai**, **Normal tapi kurang part**, or **Rusak/butuh repair**. The app derives this from the existing Supabase PASS/FAIL inspection, active repair, shortage and Supervisor/Admin readiness workflows; PASS alone never grants "ready for use".
