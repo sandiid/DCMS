@@ -19,6 +19,7 @@ void main() {
       'location_name': 'Rak A',
       'notes': '=HYPERLINK("https://invalid.example","unsafe")',
       'updated_at': '2026-11-29T07:00:00Z',
+      'condition': 'ready',
     },
   ];
 
@@ -44,6 +45,8 @@ void main() {
     expect((at('H6') as DoubleCellValue).value, 120.5);
     expect((at('I6') as TextCellValue).value, 'Workshop');
     expect((at('J6') as TextCellValue).value, 'Rak A');
+    expect((at('M5') as TextCellValue).value, 'Kondisi Charger');
+    expect((at('M6') as TextCellValue).value, 'Normal siap pakai');
 
     // Even when text starts with '=', never serialize a spreadsheet formula.
     expect(at('K6'), isA<TextCellValue>());
