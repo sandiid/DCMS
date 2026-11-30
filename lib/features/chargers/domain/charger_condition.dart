@@ -72,10 +72,6 @@ class ChargerConditionResolver {
 
     final hasCurrentPass = latest?['result'] == 'pass' &&
         latest?['compatibility_confirmed'] == true;
-    if (hasCurrentPass && hasShortage) {
-      return ChargerCondition.missingParts;
-    }
-
     final latestTime = _date(latest?['inspected_at']);
     final repairAfterInspection = latestTime == null || evidence.repairs.any(
       (repair) {
@@ -84,6 +80,10 @@ class ChargerConditionResolver {
         return finished == null || finished.isAfter(latestTime);
       },
     );
+
+    if (hasCurrentPass && !repairAfterInspection && hasShortage) {
+      return ChargerCondition.missingParts;
+    }
 
     // "Normal siap pakai" must never be inferred from PASS alone.
     // Only a server-accepted Supervisor/Admin readiness decision qualifies.
