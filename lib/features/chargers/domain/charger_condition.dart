@@ -15,7 +15,7 @@ enum ChargerCondition {
     for (final condition in values) {
       if (condition.key == value) return condition;
     }
-    return ChargerCondition.untested;
+    throw StateError('Kondisi charger tidak tersedia atau tidak valid: $value');
   }
 }
 
