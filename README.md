@@ -27,6 +27,14 @@ Flutter Android inventory system for industrial forklift battery chargers.
 - Builds without a valid cloud configuration remain in labeled **legacy SQLite mode**. A configured cloud failure never silently falls back to SQLite writes.
 - Online-only operational workflow: if offline, cloud writes do **not** proceed. Reliable offline outbox/synchronization is a future milestone.
 
+## M3.5 — Charger Condition (4 states)
+
+Each Charger now displays a **read-only operational condition**: **Belum di test**, **Normal siap pakai**, **Normal tapi kurang part**, or **Rusak/butuh repair**. The app derives this from the existing Supabase PASS/FAIL inspection, active repair, shortage and Supervisor/Admin readiness workflows; PASS alone never grants "ready for use".
+
+The **Charger** list has a **Kondisi Charger** dropdown (combinable with Volt/Ampere and text search), details show a condition card, and the XLSX/A4 report includes the condition column and filter scope. New chargers start as **Belum di test**. Until released by a supervisor, a PASS awaiting review stays in this conservative category; see the detail explanation.
+
+[Condition rules, status precedence and Android acceptance](docs/m3.5-charger-conditions.md).
+
 ## M3.4 — Volt / Ampere Filter
 
 The **Charger → Data Charger** page now has precise numeric **Volt (V)** and **Ampere (A)** filters that work independently or together (AND), alongside existing text search. Decimal comma and dot inputs are accepted, and an explicit Reset Filter clears them. The charger cards display V/A ratings.
