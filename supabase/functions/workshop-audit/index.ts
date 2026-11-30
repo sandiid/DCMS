@@ -26,7 +26,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") return new Response(null, { headers: HEADERS });
   if (req.method !== "POST") return reply(405, { error: "Metode tidak didukung." });
 
-  const token = req.headers.get("authorization")?.match(/^Bearer\\s+([^\\s]+)$/i)?.[1];
+  const token = req.headers.get("authorization")?.match(/^Bearer\s+([^\s]+)$/i)?.[1];
   if (!token || token.startsWith("sb_")) {
     return reply(401, { error: "Login Supabase diperlukan." });
   }
