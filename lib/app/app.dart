@@ -74,6 +74,9 @@ class _DcmsAppState extends ConsumerState<DcmsApp> {
       ref.invalidate(chargerCountProvider);
       ref.invalidate(chargerSearchProvider);
       ref.invalidate(chargerElectricalFilterProvider);
+      ref.invalidate(chargerConditionFilterProvider);
+      ref.invalidate(chargerConditionMapProvider);
+      ref.invalidate(chargerConditionDetailProvider);
       ref.invalidate(dcmsDashboardProvider);
       ref.invalidate(chargerListProvider);
       ref.invalidate(chargerDetailProvider);
