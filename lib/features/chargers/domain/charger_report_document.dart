@@ -4,6 +4,8 @@ import 'package:excel_community/excel_community.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import 'charger_condition.dart';
+
 /// Read-only, on-device snapshot of charger inventory for reporting.
 /// The caller fetches all authorized rows; this class never mutates DCMS.
 class ChargerReportDocument {
@@ -14,7 +16,7 @@ class ChargerReportDocument {
   static const excelHeaders = <String>[
     'No', 'Kode Aset', 'Merk', 'Model', 'Nomor Seri', 'Jenis Charger',
     'Tegangan (V)', 'Arus (A)', 'Pemilik', 'Lokasi', 'Catatan',
-    'Terakhir Diperbarui',
+    'Terakhir Diperbarui', 'Kondisi Charger',
   ];
 
   static void _validate(List<Map<String, Object?>> chargers) {
@@ -76,6 +78,7 @@ class ChargerReportDocument {
     TextCellValue(_text(c['location_name'])),
     TextCellValue(_text(c['notes'])),
     TextCellValue(_updatedAt(c['updated_at'])),
+    TextCellValue(ChargerCondition.fromKey(c['condition']).label),
   ];
 
   /// Produces real XLSX bytes, not a CSV file renamed to .xls.
@@ -148,7 +151,7 @@ class ChargerReportDocument {
     sheet.setRowHeight(2, 22);
     sheet.setRowHeight(3, 23);
     sheet.setRowHeight(4, 35);
-    const widths = <double>[7, 17, 19, 23, 23, 19, 15, 13, 25, 25, 44, 23];
+    const widths = <double>[7, 17, 19, 23, 23, 19, 15, 13, 25, 25, 44, 23, 26];
     for (var col = 0; col < widths.length; col++) {
       sheet.setColumnWidth(col, widths[col]);
       sheet.updateCell(
@@ -194,7 +197,7 @@ class ChargerReportDocument {
     );
     const headers = <String>[
       'No', 'Kode Aset', 'Merk / Model', 'Nomor Seri', 'Jenis',
-      'V / A', 'Pemilik', 'Lokasi',
+      'V / A', 'Pemilik', 'Lokasi', 'Kondisi',
     ];
     final data = <List<String>>[
       for (var i = 0; i < chargers.length; i++)
@@ -207,6 +210,7 @@ class ChargerReportDocument {
           '${_text(chargers[i]['voltage'])} V / ${_text(chargers[i]['current'])} A',
           _text(chargers[i]['owner_name']),
           _text(chargers[i]['location_name']),
+          ChargerCondition.fromKey(chargers[i]['condition']).label,
         ],
     ];
     pdf.addPage(pw.MultiPage(
@@ -257,7 +261,8 @@ class ChargerReportDocument {
             4: pw.FlexColumnWidth(0.8),
             5: pw.FlexColumnWidth(0.9),
             6: pw.FlexColumnWidth(1.1),
-            7: pw.FlexColumnWidth(1.1),
+            7: pw.FlexColumnWidth(0.9),
+            8: pw.FlexColumnWidth(1.25),
           },
         ),
       ],
