@@ -86,12 +86,16 @@ class ChargerConditionRepository {
     final items = <Map<String, dynamic>>[];
     // Pagination prevents silent Supabase 1,000-row truncation.
     for (var offset = 0; offset < 10000; offset += 500) {
-      final batch = await cloud.client
+      var query = cloud.client
           .from(table)
           .select(columns)
           .eq('organization_id', organization)
           .inFilter('charger_id', chargerIds)
-          .range(offset, offset + 499);
+          .order('charger_id');
+      if (table != 'charger_readiness') {
+        query = query.order('id');
+      }
+      final batch = await query.range(offset, offset + 499);
       items.addAll(batch);
       if (batch.length < 500) return items;
     }
