@@ -5,6 +5,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../data/charger_repository.dart';
+import '../data/charger_condition_repository.dart';
+import '../domain/charger_condition.dart';
 import '../../../core/cloud/cloud_runtime.dart';
 import '../data/charger_audit_repository.dart';
 import '../data/charger_photo_repository.dart';
@@ -15,6 +17,11 @@ final chargerDetailProvider = FutureProvider.family<Map<String, Object?>?, Strin
 
 final chargerPhotosProvider = FutureProvider.family<List<ChargerPhoto>, String>(
   (ref, id) => ref.read(chargerPhotoRepositoryProvider).forCharger(id),
+);
+
+final chargerConditionDetailProvider =
+    FutureProvider.autoDispose.family<ChargerCondition, String>(
+  (ref, id) => const ChargerConditionRepository().forCharger(id),
 );
 
 class ChargerDetailScreen extends ConsumerStatefulWidget {
@@ -99,6 +106,7 @@ class _ChargerDetailScreenState extends ConsumerState<ChargerDetailScreen> {
     final detail = ref.watch(chargerDetailProvider(widget.chargerId));
     final photos = ref.watch(chargerPhotosProvider(widget.chargerId));
     final audit = ref.watch(chargerAuditProvider(widget.chargerId));
+    final condition = ref.watch(chargerConditionDetailProvider(widget.chargerId));
 
     return Scaffold(
       appBar: AppBar(
@@ -120,6 +128,54 @@ class _ChargerDetailScreenState extends ConsumerState<ChargerDetailScreen> {
             children: [
               Text(code, style: Theme.of(context).textTheme.headlineMedium),
               Text('${charger['brand']} · ${charger['model'] ?? 'Model belum diisi'}'),
+              const SizedBox(height: 12),
+              condition.when(
+                loading: () => const Card(
+                  child: ListTile(
+                    leading: CircularProgressIndicator(),
+                    title: Text('Memeriksa kondisi charger...'),
+                  ),
+                ),
+                error: (error, stack) => Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.error_outline,
+                        color: Colors.redAccent),
+                    title: const Text('Kondisi belum dapat diverifikasi'),
+                    subtitle: Text('$error. Jangan menganggap charger siap pakai.'),
+                    trailing: IconButton(
+                      tooltip: 'Muat ulang kondisi',
+                      onPressed: () => ref.invalidate(
+                        chargerConditionDetailProvider(widget.chargerId),
+                      ),
+                      icon: const Icon(Icons.refresh),
+                    ),
+                  ),
+                ),
+                data: (value) => Card(
+                  child: ListTile(
+                    leading: Icon(
+                      switch (value) {
+                        ChargerCondition.ready => Icons.check_circle_outline,
+                        ChargerCondition.missingParts => Icons.inventory_2_outlined,
+                        ChargerCondition.needsRepair => Icons.build_outlined,
+                        ChargerCondition.untested => Icons.help_outline,
+                      },
+                      color: switch (value) {
+                        ChargerCondition.ready => Colors.greenAccent,
+                        ChargerCondition.missingParts => Colors.amberAccent,
+                        ChargerCondition.needsRepair => Colors.redAccent,
+                        ChargerCondition.untested => Colors.white70,
+                      },
+                    ),
+                    title: Text('Kondisi: ${value.label}'),
+                    subtitle: Text(value == ChargerCondition.untested
+                      ? 'Belum ada keputusan siap pakai yang valid. '
+                        'Termasuk pengujian yang belum selesai atau masih '
+                        'menunggu persetujuan Supervisor/Admin.'
+                      : 'Dihitung dari pengujian, part, repair, dan keputusan kesiapan.'),
+                  ),
+                ),
+              ),
               const SizedBox(height: 12),
               FilledButton.icon(
                 onPressed: () => context.go('/chargers/$id/edit'),
