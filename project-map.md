@@ -1,3 +1,13 @@
+# DCMS Project Map — M3.6 Named Cloud Audit Actors (2026-11-30)
+
+## M3.6 — Charger audit actor names instead of UUID prefixes
+
+- **Problem:** `lib/features/chargers/data/charger_audit_repository.dart` previously rendered `actor_user_id.substring(0,8)` as `Operator Cloud 1e136d88`; profile display names were not resolved, while `profiles` RLS allows only self-read.
+- **New backend:** `supabase/functions/workshop-audit/index.ts` is a strictly read-only Supabase Edge Function, deployed as `workshop-audit` v1 (ACTIVE, `verify_jwt=true`) to DCMS project `liokietykricwhdgohsd`. Validates caller Auth JWT & confirmed email, current active membership in **DCMS Workshop**, and target charger in the same org before using server-side credentials to read up to 200 audit events and only their associated `profiles.display_name`. Response contains event type, timestamp, details and resolved operator name, not email, role or user ID. No profile RLS expansion or direct Flutter service key.
+- **Flutter:** `ChargerAuditRepository.forCharger` invokes the secured function, parses `operator_name` and preserves old timestamp/event labels. When a cloud profile is missing, backend explicitly labels `Nama operator belum diatur`; no invented or truncated ID-as-name. Legacy SQLite audit retains `local_operators.display_name`. Detail screen UI itself was already compatible with the resolved `operatorName`.
+- **QA:** `test/charger_audit_operator_name_test.dart` covers valid actor name, missing name, invalid server records and title preservation. `docs/m3.6-audit-operator-name.md` records security, deployment and Android test steps. Backend function status and database profile/event schema/RLS verified; end-to-end signed-in Android result pending (no Flutter SDK).
+- **Unchanged:** No schema, RLS, JWT claims, workflow permissions, charger/QR identities, audit actor IDs, original event records or private business data in Git.
+
 # DCMS Project Map — M3.5 Four Charger Conditions (2026-11-30)
 
 ## M3.5 — Workflow-derived status of every charger
