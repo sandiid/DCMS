@@ -254,6 +254,7 @@ class _ChargerListScreenState extends ConsumerState<ChargerListScreen> {
     final condition = ChargerCondition.fromKey(charger['condition']);
     final conditionColor = switch (condition) {
       ChargerCondition.ready => Colors.greenAccent,
+      ChargerCondition.rentalCustomer => Colors.lightBlueAccent,
       ChargerCondition.missingParts => Colors.amberAccent,
       ChargerCondition.needsRepair => Colors.redAccent,
       ChargerCondition.untested => DcmsPalette.secondary,
@@ -542,7 +543,7 @@ class _ChargerListScreenState extends ConsumerState<ChargerListScreen> {
                 const SizedBox(height: 5),
                 const Text(
                   'Kondisi berasal dari inspeksi, kekurangan part, repair, '
-                  'dan persetujuan kesiapan oleh Supervisor/Admin.',
+                  'lokasi, kepemilikan, dan persetujuan kesiapan oleh Supervisor/Admin.',
                   style: TextStyle(
                     fontSize: 11,
                     color: DcmsPalette.secondary,
