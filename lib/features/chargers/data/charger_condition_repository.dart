@@ -24,6 +24,7 @@ class ChargerConditionRepository {
     final inspections = <String, List<Map<String, dynamic>>>{};
     final repairs = <String, List<Map<String, dynamic>>>{};
     final shortages = <String, List<Map<String, dynamic>>>{};
+    final assets = <String, Map<String, dynamic>>{};
     final readiness = <String, Map<String, dynamic>>{};
 
     void group(
@@ -52,6 +53,9 @@ class ChargerConditionRepository {
         _fetch('charger_repairs', 'charger_id,status,updated_at',
             org, idsChunk),
         _fetch('component_shortages', 'charger_id,status', org, idsChunk),
+        cloud.client.from('chargers')
+            .select('id,owners(owner_type),locations(location_type)')
+            .eq('organization_id', org).inFilter('id', idsChunk),
       ]);
       group(inspections, result[0]);
       for (final item in result[1]) {
@@ -60,6 +64,9 @@ class ChargerConditionRepository {
       }
       group(repairs, result[2]);
       group(shortages, result[3]);
+      for (final item in result[4]) {
+        assets[item['id'].toString()] = item;
+      }
     }
 
     return {
@@ -69,6 +76,8 @@ class ChargerConditionRepository {
           repairs: repairs[id] ?? const [],
           shortages: shortages[id] ?? const [],
           readiness: readiness[id],
+          ownerType: (assets[id]?['owners'] as Map?)?['owner_type'] as String?,
+          locationType: (assets[id]?['locations'] as Map?)?['location_type'] as String?,
         )),
     };
   }

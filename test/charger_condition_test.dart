@@ -22,8 +22,35 @@ void main() {
       'Normal siap pakai',
       'Normal tapi kurang part',
       'Rusak/butuh repair',
+      'Normal, Di Rental Customer',
     ]);
-    expect(ChargerCondition.values.map((x) => x.key).toSet().length, 4);
+    expect(ChargerCondition.values.map((x) => x.key).toSet().length, 5);
+  });
+
+  test('rental requires company ownership, customer location and readiness', () {
+    for (final owner in ['company', 'customer']) {
+      for (final location in ['workshop', 'customer_site']) {
+        expect(ChargerConditionResolver.resolve(ChargerConditionEvidence(
+          inspections: [inspection('pass')],
+          readiness: ready,
+          ownerType: owner,
+          locationType: location,
+        )), owner == 'company' && location == 'customer_site'
+            ? ChargerCondition.rentalCustomer : ChargerCondition.ready);
+      }
+    }
+    expect(ChargerConditionResolver.resolve(ChargerConditionEvidence(
+      inspections: [inspection('pass')],
+      readiness: ready,
+      ownerType: 'company',
+      locationType: 'customer_site',
+      repairs: [openRepair],
+    )), ChargerCondition.needsRepair);
+    expect(ChargerConditionResolver.resolve(ChargerConditionEvidence(
+      inspections: [inspection('pass')],
+      ownerType: 'company',
+      locationType: 'customer_site',
+    )), ChargerCondition.untested);
   });
 
   test('no inspection defaults to Belum di test', () {

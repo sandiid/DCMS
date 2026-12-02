@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../app/dcms_theme.dart';
 import '../../../core/cloud/cloud_runtime.dart';
 import '../../chargers/data/charger_repository.dart';
+import '../../chargers/data/charger_condition_repository.dart';
+import '../../chargers/domain/charger_condition.dart';
 import '../../cloud/data/cloud_workshop_repository.dart';
 
 /// Retained because the existing charger, import and migration screens
@@ -25,9 +27,11 @@ class DcmsDashboardSummary {
     required this.openShortages,
     required this.requiredParts,
     required this.brandTotals,
+    this.rentalChargers = 0,
   });
 
   final int totalChargers;
+  final int rentalChargers;
   final int openShortages;
   final int requiredParts;
   final List<DcmsBrandTotal> brandTotals;
@@ -36,8 +40,9 @@ class DcmsDashboardSummary {
 
   factory DcmsDashboardSummary.fromRows(
     List<Map<String, Object?>> chargers,
-    List<Map<String, Object?>> shortages,
-  ) {
+    List<Map<String, Object?>> shortages, {
+    int rentalChargers = 0,
+  }) {
     final brands = <String, int>{};
     for (final item in chargers) {
       final brand = (item['brand']?.toString() ?? '').trim();
@@ -64,6 +69,7 @@ class DcmsDashboardSummary {
     }
     return DcmsDashboardSummary(
       totalChargers: chargers.length,
+      rentalChargers: rentalChargers,
       openShortages: activeCases,
       requiredParts: required,
       brandTotals: List.unmodifiable(sorted),
@@ -90,7 +96,12 @@ final dcmsDashboardProvider = FutureProvider.autoDispose<DcmsDashboardSummary>(
         shortages.add(Map<String, Object?>.from(item));
       }
       if (batch.length < 500) {
-        return DcmsDashboardSummary.fromRows(chargers, shortages);
+        final conditions = await const ChargerConditionRepository()
+            .forChargers(chargers.map((row) => row['id'] as String));
+        return DcmsDashboardSummary.fromRows(chargers, shortages,
+          rentalChargers: conditions.values.where((condition) =>
+              condition == ChargerCondition.rentalCustomer).length,
+        );
       }
     }
     throw StateError('Jumlah laporan terlalu besar untuk ditampilkan.');
@@ -377,6 +388,12 @@ class _StatsGrid extends StatelessWidget {
         value: summary.requiredParts,
         label: 'Spare Part Dibutuhkan',
         accent: const Color(0xFFFB923C),
+      ),
+      _MetricCard(
+        icon: Icons.local_shipping_outlined,
+        value: summary.rentalChargers,
+        label: 'Di Rental Customer',
+        accent: Colors.lightBlueAccent,
       ),
       _MetricCard(
         icon: Icons.sell_outlined,

@@ -265,3 +265,7 @@ Authenticated operator access and enforceable permissions; strong audit; import/
 
 ## Change policy
 Update this map whenever modules, database schema, dependencies, integration boundaries or behavior change.
+
+## M3.6 — Rental customer condition
+
+Adds `normal_rental_customer` as a fifth derived condition. Only approved ready chargers owned by the company at a `customer_site` qualify. Repair, shortage and inspection precedence is unchanged. The condition repository reads existing owner/location relations; no database migration. List, detail, filter and report use the shared enum. Returning to workshop restores ready when still eligible.
