@@ -115,11 +115,6 @@ class _ChargerListScreenState extends ConsumerState<ChargerListScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Pilih data laporan'),
-        content: Text(
-          'Filter aktif: $criteria.\n\n'
-          'Ekspor semua charger atau hanya charger yang cocok '
-          'dengan pencarian dan seluruh filter?',
-        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
