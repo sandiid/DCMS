@@ -1,11 +1,12 @@
-/// The four operational condition labels requested for DCMS inventory.
+/// The five operational condition labels requested for DCMS inventory.
 /// This is a read-only projection of audited inspection/readiness/repair/parts
 /// workflow, NOT a user-editable replacement for Supervisor approval.
 enum ChargerCondition {
   untested('untested', 'Belum di test'),
   ready('ready', 'Normal siap pakai'),
   missingParts('missing_parts', 'Normal tapi kurang part'),
-  needsRepair('needs_repair', 'Rusak/butuh repair');
+  needsRepair('needs_repair', 'Rusak/butuh repair'),
+  rentalCustomer('normal_rental_customer', 'Normal, Di Rental Customer');
 
   const ChargerCondition(this.key, this.label);
   final String key;
@@ -25,12 +26,16 @@ class ChargerConditionEvidence {
     this.repairs = const [],
     this.shortages = const [],
     this.readiness,
+    this.ownerType,
+    this.locationType,
   });
 
   final List<Map<String, dynamic>> inspections;
   final List<Map<String, dynamic>> repairs;
   final List<Map<String, dynamic>> shortages;
   final Map<String, dynamic>? readiness;
+  final String? ownerType;
+  final String? locationType;
 }
 
 class ChargerConditionResolver {
@@ -92,7 +97,10 @@ class ChargerConditionResolver {
         !hasRepair &&
         !repairAfterInspection &&
         evidence.readiness?['status'] == 'ready_for_use') {
-      return ChargerCondition.ready;
+      return evidence.ownerType == 'company' &&
+              evidence.locationType == 'customer_site'
+          ? ChargerCondition.rentalCustomer
+          : ChargerCondition.ready;
     }
 
     // Conservative "not yet verified for release" fallback. In the UI we
