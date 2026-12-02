@@ -156,12 +156,14 @@ class _ChargerDetailScreenState extends ConsumerState<ChargerDetailScreen> {
                     leading: Icon(
                       switch (value) {
                         ChargerCondition.ready => Icons.check_circle_outline,
+                        ChargerCondition.rentalCustomer => Icons.local_shipping_outlined,
                         ChargerCondition.missingParts => Icons.inventory_2_outlined,
                         ChargerCondition.needsRepair => Icons.build_outlined,
                         ChargerCondition.untested => Icons.help_outline,
                       },
                       color: switch (value) {
                         ChargerCondition.ready => Colors.greenAccent,
+                        ChargerCondition.rentalCustomer => Colors.lightBlueAccent,
                         ChargerCondition.missingParts => Colors.amberAccent,
                         ChargerCondition.needsRepair => Colors.redAccent,
                         ChargerCondition.untested => Colors.white70,
