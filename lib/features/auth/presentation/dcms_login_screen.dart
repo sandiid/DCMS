@@ -83,24 +83,15 @@ class _DcmsLoginScreenState extends State<DcmsLoginScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Center(child: Container(
-                            width: 76,
-                            height: 76,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(22),
-                              color: DcmsPalette.blue,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: DcmsPalette.blue.withValues(alpha: 0.22),
-                                  blurRadius: 32,
-                                  spreadRadius: 5,
-                                ),
-                              ],
+                          Center(
+                            child: Image.asset(
+                              'assets/images/DCMSlogo.png',
+                              width: 160,
+                              height: 160,
+                              fit: BoxFit.contain,
+                              semanticLabel: 'Logo DCMS',
                             ),
-                            child: const Icon(
-                              Icons.bolt_rounded, size: 42, color: Colors.white,
-                            ),
-                          )),
+                          ),
                           const SizedBox(height: 22),
                           const Text(
                             'DCMS',

@@ -282,14 +282,12 @@ class _WorkshopHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      Container(
-        width: 48,
-        height: 48,
-        decoration: BoxDecoration(
-          color: DcmsPalette.blue,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: const Icon(Icons.bolt_rounded, size: 30, color: Colors.white),
+      Image.asset(
+        'assets/images/DCMSlogo.png',
+        width: 56,
+        height: 56,
+        fit: BoxFit.contain,
+        semanticLabel: 'Logo DCMS',
       ),
       const SizedBox(width: 12),
       Expanded(child: Column(
